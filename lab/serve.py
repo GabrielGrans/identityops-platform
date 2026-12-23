@@ -60,6 +60,9 @@ class Lab(BaseHTTPRequestHandler):
                 return self.send_error(403)
             except (ValueError,OSError,RuntimeError,directory.subprocess.SubprocessError):
                 return self.send_error(503)
+        if (rag.os.environ.get('LAB_NO_OPEN')=='1' and rag.os.environ.get('LAB_NO_MODEL')=='1'
+                and self.path.startswith(('/policy/','/explain/'))):
+            return self.send_error(503)
         if self.path.startswith('/policy/'):
             code=self.path.split('/')[-1]
             if self.path!='/policy/'+code or not any(d['code']==code for d in policy.DOCS):
@@ -109,7 +112,8 @@ class Lab(BaseHTTPRequestHandler):
             busy.release()
 
 if __name__=='__main__':
-    rag.verify()
+    if not (rag.os.environ.get("LAB_NO_OPEN")=="1" and rag.os.environ.get("LAB_NO_MODEL")=="1"):
+        rag.verify()
     with ThreadingHTTPServer(('127.0.0.1',0),Lab) as server:
         server.authority='127.0.0.1:'+str(server.server_port)
         server.directory=directory.Directory() if not rag.os.environ.get("LAB_NO_OPEN") else None

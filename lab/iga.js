@@ -47,6 +47,8 @@
  const leave=()=>!$('igReason').value.trim()||ask('Descartar justificativa não registrada?');
  async function send(op,payload={}){
   if(busy)return;
+  const warning=safetyWarning(payload.name||'',payload.reason||'');
+  if(warning){notice.textContent=warning;notice.scrollIntoView({block:'nearest'});return}
   busy=true;ui.inert=true;notice.textContent='Salvando ou consultando a campanha…';
   try{
    let next;
@@ -106,7 +108,7 @@
   $('policyGenerate').disabled=false;
   $('policyMode').textContent=online?'Busca local por termos. O modelo recebe apenas trechos da política selecionada.':'Consulta por termos, sem geração. Para usar o modelo local, abra o laboratório pelo iniciador Python.';
  }
- $('policyForm').onsubmit=e=>{e.preventDefault();displayDoc(lookup($('policyQuery').value))};
+ $('policyForm').onsubmit=e=>{e.preventDefault();const q=$('policyQuery').value,warning=safetyWarning(q);displayDoc(warning?null:lookup(q));if(warning)$('policyStatus').textContent=warning};
  $('policyReset').onclick=()=>{$('policyQuery').value='';displayDoc(caseDoc)};
  $('policyGenerate').onclick=async()=>{
   const doc=currentDoc,seq=revision;

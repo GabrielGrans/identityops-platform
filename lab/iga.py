@@ -5,6 +5,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 
 import reviews
+from safety import validate_text
 from advisor import recommend
 
 MATRIX = [
@@ -40,7 +41,7 @@ def field(data, key, low, high):
     value = data.get(key)
     if not isinstance(value,str) or not low <= len(value.strip()) <= high:
         raise ValueError
-    return value.strip()
+    return validate_text(value.strip())
 
 def run(op, body):
     reviews.DB.parent.mkdir(parents=True,exist_ok=True)

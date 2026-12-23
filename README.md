@@ -8,6 +8,10 @@ Engineered by Gabriel Grans
 
 ## Governança de identidades | Prévia de recertificação
 
+[Roteiro de demonstração e arquitetura](lab/DEMO.md) · [Testes do laboratório](.github/workflows/iam-lab.yml)
+
+O laboratório usa filtros heurísticos para alguns padrões de dados pessoais, segredos e instruções suspeitas. Eles podem falhar. Use somente dados fictícios. O modelo recebe contexto limitado a partir do catálogo ou contagens agregadas, sem o texto livre dos formulários. O servidor valida os campos do parecer antes de persistir em SQLite.
+
 No menu **Governança → Recertificação de acessos**, crie uma campanha e selecione Nina Duarte. A regra SOD-01 identifica o conflito entre criar e aprovar pagamentos. Registre o parecer do analista e a decisão do gestor. Após revisar os cinco acessos, encerre a campanha e exporte as evidências em JSON.
 
 - **Plataforma web** — simulação em memória, com dados fictícios. Exporte antes de mudar de página. O [laboratório independente](frontend/public/IdentityOps-Lab.html) também funciona offline após o download.

@@ -4,6 +4,7 @@ import math
 from collections import Counter
 from datetime import datetime, timezone
 import rag
+from safety import validate_text
 from train import SAMPLES, tokens
 
 CASES = json.loads((rag.HERE / 'tickets.json').read_text(encoding='utf8'))
@@ -44,7 +45,7 @@ def run(ticket, text):
     i=next((i for i,c in enumerate(CASES) if c['id']==ticket),None)
     if i is None:
         raise ValueError
-    text=text.strip()
+    text=validate_text(text.strip())
     result=plan(i)
     category=classify(text)
     manual=bool(result['expected'] and (text!=CASES[i]['text'] or category!=result['expected']))

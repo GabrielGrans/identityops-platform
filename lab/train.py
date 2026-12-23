@@ -44,7 +44,8 @@ def build():
     page = page.replace("__DIRECTORY__", (root/"directory.js").read_text(encoding="utf-8-sig"))
     for suffix in ('html','js'):
         page = page.replace('__IGA_'+suffix.upper()+'__', (root/('iga.'+suffix)).read_text(encoding='utf-8-sig'))
-    import iga, policy, agent_iam, anomaly, lifecycle
+    import iga, policy, agent_iam, anomaly, lifecycle, safety
+    page=page.replace('__SAFETY_RULES__',json.dumps(safety.RULES))
     for ext in ("html","js"):
         page=page.replace("__JML_"+ext.upper()+"__", (root/("jml."+ext)).read_text(encoding="utf-8-sig"))
     page=page.replace("__JML_PLANS__",json.dumps(lifecycle.plans()))

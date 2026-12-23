@@ -72,6 +72,8 @@
  $('jlForm').onsubmit=e=>{
   e.preventDefault();
   const reason=$('jlReason').value.trim();
+  const warning=safetyWarning(reason);
+  if(warning){$('jlStatus').textContent=warning;return}
   if(reason.length<5){$('jlStatus').textContent='Justifique com pelo menos cinco caracteres.';return}
   send('decide',{id:current.id,choice:$('jlChoice').value,reason});
  };

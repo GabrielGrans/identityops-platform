@@ -8,6 +8,7 @@ from pathlib import Path
 
 import rag
 import agent_iam
+from safety import validate_text
 
 DB = Path(os.getenv("IAM_LAB_DB") or rag.HERE.parent/".identityops-lab"/"reviews.sqlite3")
 ACTIONS = ["Encaminhar para revisão", "Solicitar informações", "Recomendar revogação", "Recomendar recusa"]
@@ -26,7 +27,18 @@ def validate(row):
         value=row.get(key)
         if not isinstance(value,str) or not minimum<=len(value.strip())<=maximum:
             raise ValueError
+        validate_text(value)
     source,title,policy=rag.retrieve(rag.FACTS[index])
+    ticket=agent_iam.CASES[index]
+    plan=agent_iam.plan(index)
+    assistant=row.get("assistant")
+    if assistant not in (rag.RISKS[index],rag.FALLBACK):
+        assistant=None
+    row={**ticket, "action":row["action"],"reason":row["reason"].strip(),
+         "request":row["request"].strip(),"category":agent_iam.classify(row["request"]),
+         "model":"NB-demo-1","assistant":assistant,"terms":list(dict.fromkeys(
+             t for t in agent_iam.tokens(row["request"]) if t in agent_iam.VOCAB)),
+         "policy":[plan["risk"],title,policy]}
     return {**row, "source":source, "policyTitle":title, "policyText":policy,
             "facts":rag.FACTS[index],"time":datetime.now(timezone.utc).isoformat(),
             "reviewer":"Analista de demonstração", "mode":"local"}

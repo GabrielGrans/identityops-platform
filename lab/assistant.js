@@ -68,6 +68,8 @@ async function explainCase(i){
  dialog.scrollTop=dialog.scrollHeight;
 }
 function respond(text){
+ const warning=safetyWarning(text);
+ if(warning){contextIds=[];return say(warning)}
  const q=normalizeText(text);
  if(!q)return;
  say(text,'question');

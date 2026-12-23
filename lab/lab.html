@@ -68,7 +68,9 @@ __EXEC_HTML__
 <div class="row"><h2><em>✧</em> Assistente de acessos</h2><button id="clearChat">Limpar conversa</button></div>
 <small>Consulta local · Somente leitura · Políticas fictícias · A conversa não é salva</small>
 <div class="tools" id="suggestions"><button>Quem tem acessos incompatíveis?</button><button>Há desligados com acesso ativo?</button><button>Quem precisa de recertificação?</button><button>Resumo da rodada</button></div>
-<div id="conversation" role="log" aria-live="polite"></div>
+<details><summary>Como protegemos a consulta</summary>
+<p>Use somente exemplos fictícios. O filtro procura padrões comuns de CPF, e-mail, credenciais e instruções suspeitas. Ele pode falhar. O texto livre da consulta não é enviado ao Qwen. O modelo utiliza somente cenários e políticas do catálogo local.</p></details>
+<div id="conversation"  role="log" aria-live="polite"></div>
 <form id="chatForm"><input id="question" aria-label="Pergunta sobre acessos" placeholder="Pergunte sobre um caso ou uma política…" maxlength="300" autocomplete="off" required><button>Perguntar</button></form>
 </section>
 <div class="grid"><section><h2>Fila de solicitações</h2><div id="queue"></div>
@@ -121,6 +123,14 @@ function check(c){
 }
 const $=id=>document.getElementById(id);
 
+const safetyRules=__SAFETY_RULES__.map(([pattern,message])=>[new RegExp(pattern,'s'),message]);
+function safetyWarning(...values){
+ for(const value of values){
+  const text=value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g,'');
+  for(const [rule,message] of safetyRules)if(rule.test(text))return message;
+ }
+ return '';
+}
 const online=false;
 let cycle=1, latest=1, syncing=false;
 function archived(){return cycle!==latest}
@@ -187,6 +197,8 @@ function routePending(){
 }
 $('routeTicket').onclick=()=>{
  const c=cases[index],request=$('request').value.trim();
+ const warning=safetyWarning(request);
+ if(warning){$('agentResult').textContent=warning;return}
  if(!request){$('agentResult').textContent='Informe o texto do chamado.';return}
  if(archived()||routes[c.id]||log.some(e=>e.id===c.id)||pendingInference)return;
  const draft=$('reason').value,action=$('action').value;
@@ -276,6 +288,8 @@ function render(){
 $('request').oninput=predict;
 $('decision').onsubmit=e=>{
  e.preventDefault();const c=cases[index],request=$('request').value.trim(),reason=$('reason').value.trim();
+ const warning=safetyWarning(request,reason);
+ if(warning){$('message').textContent=warning;return}
  if(!request||reason.length<5){$('message').textContent='Preencha o chamado e justifique o parecer com pelo menos 5 caracteres.';return}
  if(log.some(r=>r.id===c.id))return;
  const review={...c,agent:routes[c.id]||null,request,policyText:examples[index].policy,source:examples[index].source,assistant:responses[index]||null,mode:online?"local":"offline",...classify(request),policy:check(c),time:new Date().toISOString(),action:$('action').value,reason,model:'NB-demo-1',reviewer:'Analista de demonstração'};
