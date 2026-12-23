@@ -11,6 +11,9 @@
 #iga [hidden]{display:none}
 #igMatrix div{padding:9px 0;border-bottom:1px solid #32353b}
 #igNotice{color:#ffcc8f}
+#igAdvice{background:#131519;margin:12px 0;border-left:3px solid #e45d51}
+#igAdvice h3{margin:5px 0}#igAdvice p{margin-bottom:6px}
+#igMetrics>div{background:#131519}
 </style>
 <header><b><em>◈</em> IdentityOps / Governança</b><button id="igBack">Voltar ao laboratório</button></header>
 <div class="tag">IGA · Simulação de papéis</div>
@@ -32,6 +35,7 @@
 </section>
 <section><div class="row"><h2 id="igPerson"></h2><span class="tag" id="igRole"></span></div>
 <div id="igEvidence"></div>
+<section id="igAdvice" aria-label="Recomendação assistida"></section>
 <div id="igPrior"></div>
 <form id="igForm">
 <label for="igChoice">Proposta</label>
@@ -41,6 +45,9 @@
 <p id="igInfo"></p>
 </section>
 </div>
+<section><h2>Produtividade da revisão</h2>
+<div class="stats" id="igMetrics"></div>
+<small>Tempo corrido entre parecer e decisão, incluindo espera. Concordância considera apenas decisões livres com sugestão de manter ou revogar. Não mede acurácia nem economia de tempo.</small></section>
 <section><div class="row"><h2>Histórico de decisões</h2><div class="tools"><button id="igExport">Exportar evidências · JSON</button><button id="igClose">Encerrar campanha</button></div></div>
 <p>Os papéis são simulados na mesma sessão. As decisões não modificam o diretório.</p>
 <div id="igEvents"></div></section>

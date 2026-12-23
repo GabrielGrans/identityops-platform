@@ -69,6 +69,30 @@
    notice.scrollIntoView({block:'nearest'});
   }finally{busy=false;ui.inert=false}
  }
+ function metrics(){
+  const final=data.events.filter(e=>e.stage==='manager');
+  const waits=final.map(e=>Date.parse(e.time)-Date.parse(event(e.item,'analyst').time)).filter(n=>n>=0);
+  const eligible=data.users.filter(u=>!u.blocked&&['Manter','Revogar'].includes(u.advice?.action)&&event(u.id,'manager'));
+  const aligned=eligible.filter(u=>event(u.id,'manager').choice===u.advice.action).length;
+  return {
+   reviewed:data.events.filter(e=>e.stage==='analyst').length,
+   pending:data.users.length-final.length,
+   meanWaitSeconds:waits.length?Math.round(waits.reduce((a,b)=>a+b,0)/waits.length):null,
+   aligned,comparable:eligible.length
+  };
+ }
+ function showAdvice(u){
+  const panel=$('igAdvice'),a=u.advice;
+  panel.replaceChildren();
+  if(!a){panel.textContent='Campanha anterior à assistência por IA. Crie uma nova campanha para testar.';return}
+  add(panel,'span','IA local · Apoio à decisão').className='tag';
+  add(panel,'h3',a.action==='Revisar'?'Solicitar confirmação do gestor':a.action+' acesso');
+  add(panel,'p',a.reason);
+  const detail=add(panel,'details','');
+  add(detail,'summary','Como a sugestão foi calculada');
+  add(detail,'p','O modelo k-NN compara o estado da conta, conflitos de funções e dias sem uso com exemplos fictícios. Votos dos três mais próximos: '+Object.entries(a.votes).map(([k,v])=>k+' ('+v+')').join(', ')+'.');
+  add(detail,'small','Previsão: '+a.prediction+'. A política prevalece sobre o modelo. A decisão e a justificativa são humanas.');
+ }
  function render(){
   $('igBody').hidden=$('igSelect').hidden=!data.id;
   if(!data.id)return;
@@ -103,6 +127,13 @@
   const box=add(ev,'div',u.risk+' · '+(u.flags.join(' · ')||'Sem alerta nas regras avaliadas'));
   box.className='note'+(u.blocked?' warn':'');
   add(box,'p',u.blocked?'Manutenção bloqueada pela política da campanha.':u.days>=90?'Confirme com o gestor se o acesso ainda é necessário.':'Verifique a necessidade do perfil para a função.');
+  showAdvice(u);
+  const m=metrics(),container=$('igMetrics');
+  container.replaceChildren();
+  const seconds=m.meanWaitSeconds;
+  const elapsed=seconds===null?'—':seconds<60?seconds+' s':Math.floor(seconds/60)+' min '+seconds%60+' s';
+  for(const [name,value] of [['Pareceres registrados',m.reviewed],['Sem decisão final',m.pending],['Espera média',elapsed],['Concordância com IA',m.comparable?m.aligned+' de '+m.comparable:'—']])
+   add(add(container,'div',name),'strong',value);
   $('igPrior').replaceChildren();
   for(const step of ['analyst','manager']){
    const e=event(u.id,step);
@@ -137,6 +168,7 @@
  $('igClose').onclick=()=>{if(ask('Encerrar a campanha e manter o histórico em modo de leitura?'))send('close',{id:data.id})};
  $('igExport').onclick=()=>{
   const {campaigns,...report}=data;
+  report.metrics=metrics();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   a.download='IdentityOps-IGA-'+data.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);

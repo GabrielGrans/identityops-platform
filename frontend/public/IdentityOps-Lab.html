@@ -71,6 +71,9 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 #iga [hidden]{display:none}
 #igMatrix div{padding:9px 0;border-bottom:1px solid #32353b}
 #igNotice{color:#ffcc8f}
+#igAdvice{background:#131519;margin:12px 0;border-left:3px solid #e45d51}
+#igAdvice h3{margin:5px 0}#igAdvice p{margin-bottom:6px}
+#igMetrics>div{background:#131519}
 </style>
 <header><b><em>◈</em> IdentityOps / Governança</b><button id="igBack">Voltar ao laboratório</button></header>
 <div class="tag">IGA · Simulação de papéis</div>
@@ -92,6 +95,7 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 </section>
 <section><div class="row"><h2 id="igPerson"></h2><span class="tag" id="igRole"></span></div>
 <div id="igEvidence"></div>
+<section id="igAdvice" aria-label="Recomendação assistida"></section>
 <div id="igPrior"></div>
 <form id="igForm">
 <label for="igChoice">Proposta</label>
@@ -101,6 +105,9 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 <p id="igInfo"></p>
 </section>
 </div>
+<section><h2>Produtividade da revisão</h2>
+<div class="stats" id="igMetrics"></div>
+<small>Tempo corrido entre parecer e decisão, incluindo espera. Concordância considera apenas decisões livres com sugestão de manter ou revogar. Não mede acurácia nem economia de tempo.</small></section>
 <section><div class="row"><h2>Histórico de decisões</h2><div class="tools"><button id="igExport">Exportar evidências · JSON</button><button id="igClose">Encerrar campanha</button></div></div>
 <p>Os papéis são simulados na mesma sessão. As decisões não modificam o diretório.</p>
 <div id="igEvents"></div></section>
@@ -592,7 +599,7 @@ $('clearChat').onclick=clearChat;
   if(op==='create'){
    const name=p.name.trim();
    if(name.length<3||name.length>70)throw Error('Informe um nome de 3 a 70 caracteres.');
-   campaigns.unshift({id:campaigns.length+1,name,started:now,finished:null,events:[],simulation:true,...{"users": [{"id": "IG-02", "name": "Jos\u00e9 Prado", "area": "Recep\u00e7\u00e3o", "grant": "Consultar agenda", "other": [], "days": 12, "active": false, "flags": ["Conta desabilitada"], "risk": "Cr\u00edtico", "blocked": true}, {"id": "IG-01", "name": "Nina Duarte", "area": "Financeiro", "grant": "Aprovar pagamentos", "other": ["Criar pagamentos"], "days": 8, "active": true, "flags": ["SOD-01"], "risk": "Alto", "blocked": true}, {"id": "IG-03", "name": "Eva Melo", "area": "Compras", "grant": "Autorizar repasse", "other": ["Cadastrar fornecedor"], "days": 17, "active": true, "flags": ["SOD-02"], "risk": "Alto", "blocked": true}, {"id": "IG-04", "name": "Leo Rocha", "area": "Controladoria", "grant": "Ler relat\u00f3rios", "other": [], "days": 102, "active": true, "flags": ["90 dias ou mais sem uso"], "risk": "Moderado", "blocked": false}, {"id": "IG-05", "name": "Iara Silva", "area": "Recep\u00e7\u00e3o", "grant": "Consultar agenda", "other": [], "days": 2, "active": true, "flags": [], "risk": "Baixo", "blocked": false}], "matrix": [["SOD-01", "Criar pagamentos", "Aprovar pagamentos"], ["SOD-02", "Cadastrar fornecedor", "Autorizar repasse"]]}});
+   campaigns.unshift({id:campaigns.length+1,name,started:now,finished:null,events:[],simulation:true,...{"users": [{"id": "IG-02", "name": "Jos\u00e9 Prado", "area": "Recep\u00e7\u00e3o", "grant": "Consultar agenda", "other": [], "days": 12, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revogar", "votes": {"Revogar": 3}, "neighbor_days": [1, 30, 145], "action": "Revogar", "reason": "A conta est\u00e1 desabilitada e ainda tem esta permiss\u00e3o. Confirme o desligamento ou o motivo da suspens\u00e3o."}, "active": false, "flags": ["Conta desabilitada"], "risk": "Cr\u00edtico", "blocked": true}, {"id": "IG-01", "name": "Nina Duarte", "area": "Financeiro", "grant": "Aprovar pagamentos", "other": ["Criar pagamentos"], "days": 8, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revogar", "votes": {"Revogar": 3}, "neighbor_days": [2, 44, 125], "action": "Revogar", "reason": "SOD-01 impede acumular as duas fun\u00e7\u00f5es. Revise com o gestor qual atribui\u00e7\u00e3o deve permanecer."}, "active": true, "flags": ["SOD-01"], "risk": "Alto", "blocked": true}, {"id": "IG-03", "name": "Eva Melo", "area": "Compras", "grant": "Autorizar repasse", "other": ["Cadastrar fornecedor"], "days": 17, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revogar", "votes": {"Revogar": 3}, "neighbor_days": [2, 44, 125], "action": "Revogar", "reason": "SOD-02 impede acumular as duas fun\u00e7\u00f5es. Revise com o gestor qual atribui\u00e7\u00e3o deve permanecer."}, "active": true, "flags": ["SOD-02"], "risk": "Alto", "blocked": true}, {"id": "IG-04", "name": "Leo Rocha", "area": "Controladoria", "grant": "Ler relat\u00f3rios", "other": [], "days": 102, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revisar", "votes": {"Revisar": 2, "Revogar": 1}, "neighbor_days": [100, 85, 120], "action": "Revisar", "reason": "\u00daltimo uso h\u00e1 102 dias. Confirme se a atividade \u00e9 sazonal e solicite evid\u00eancia da necessidade atual."}, "active": true, "flags": ["90 dias ou mais sem uso"], "risk": "Moderado", "blocked": false}, {"id": "IG-05", "name": "Iara Silva", "area": "Recep\u00e7\u00e3o", "grant": "Consultar agenda", "other": [], "days": 2, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Manter", "votes": {"Manter": 3}, "neighbor_days": [1, 9, 20], "action": "Manter", "reason": "Uso h\u00e1 2 dias, conta ativa e nenhum conflito detectado na matriz. Confirme se a fun\u00e7\u00e3o ainda exige a permiss\u00e3o."}, "active": true, "flags": [], "risk": "Baixo", "blocked": false}], "matrix": [["SOD-01", "Criar pagamentos", "Aprovar pagamentos"], ["SOD-02", "Cadastrar fornecedor", "Autorizar repasse"]]}});
   }
   const c=p.id?campaigns.find(x=>x.id===p.id):campaigns[0];
   if(!c)return {campaigns:[]};
@@ -651,6 +658,30 @@ $('clearChat').onclick=clearChat;
    notice.scrollIntoView({block:'nearest'});
   }finally{busy=false;ui.inert=false}
  }
+ function metrics(){
+  const final=data.events.filter(e=>e.stage==='manager');
+  const waits=final.map(e=>Date.parse(e.time)-Date.parse(event(e.item,'analyst').time)).filter(n=>n>=0);
+  const eligible=data.users.filter(u=>!u.blocked&&['Manter','Revogar'].includes(u.advice?.action)&&event(u.id,'manager'));
+  const aligned=eligible.filter(u=>event(u.id,'manager').choice===u.advice.action).length;
+  return {
+   reviewed:data.events.filter(e=>e.stage==='analyst').length,
+   pending:data.users.length-final.length,
+   meanWaitSeconds:waits.length?Math.round(waits.reduce((a,b)=>a+b,0)/waits.length):null,
+   aligned,comparable:eligible.length
+  };
+ }
+ function showAdvice(u){
+  const panel=$('igAdvice'),a=u.advice;
+  panel.replaceChildren();
+  if(!a){panel.textContent='Campanha anterior à assistência por IA. Crie uma nova campanha para testar.';return}
+  add(panel,'span','IA local · Apoio à decisão').className='tag';
+  add(panel,'h3',a.action==='Revisar'?'Solicitar confirmação do gestor':a.action+' acesso');
+  add(panel,'p',a.reason);
+  const detail=add(panel,'details','');
+  add(detail,'summary','Como a sugestão foi calculada');
+  add(detail,'p','O modelo k-NN compara o estado da conta, conflitos de funções e dias sem uso com exemplos fictícios. Votos dos três mais próximos: '+Object.entries(a.votes).map(([k,v])=>k+' ('+v+')').join(', ')+'.');
+  add(detail,'small','Previsão: '+a.prediction+'. A política prevalece sobre o modelo. A decisão e a justificativa são humanas.');
+ }
  function render(){
   $('igBody').hidden=$('igSelect').hidden=!data.id;
   if(!data.id)return;
@@ -685,6 +716,13 @@ $('clearChat').onclick=clearChat;
   const box=add(ev,'div',u.risk+' · '+(u.flags.join(' · ')||'Sem alerta nas regras avaliadas'));
   box.className='note'+(u.blocked?' warn':'');
   add(box,'p',u.blocked?'Manutenção bloqueada pela política da campanha.':u.days>=90?'Confirme com o gestor se o acesso ainda é necessário.':'Verifique a necessidade do perfil para a função.');
+  showAdvice(u);
+  const m=metrics(),container=$('igMetrics');
+  container.replaceChildren();
+  const seconds=m.meanWaitSeconds;
+  const elapsed=seconds===null?'—':seconds<60?seconds+' s':Math.floor(seconds/60)+' min '+seconds%60+' s';
+  for(const [name,value] of [['Pareceres registrados',m.reviewed],['Sem decisão final',m.pending],['Espera média',elapsed],['Concordância com IA',m.comparable?m.aligned+' de '+m.comparable:'—']])
+   add(add(container,'div',name),'strong',value);
   $('igPrior').replaceChildren();
   for(const step of ['analyst','manager']){
    const e=event(u.id,step);
@@ -719,6 +757,7 @@ $('clearChat').onclick=clearChat;
  $('igClose').onclick=()=>{if(ask('Encerrar a campanha e manter o histórico em modo de leitura?'))send('close',{id:data.id})};
  $('igExport').onclick=()=>{
   const {campaigns,...report}=data;
+  report.metrics=metrics();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   a.download='IdentityOps-IGA-'+data.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);

@@ -12,7 +12,9 @@ No menu **Governança → Recertificação de acessos**, crie uma campanha e sel
 
 - **Plataforma web** — simulação em memória, com dados fictícios. Exporte antes de mudar de página. O [laboratório independente](frontend/public/IdentityOps-Lab.html) também funciona offline após o download.
 - **Histórico persistente** — com Python 3.11+, execute `python lab/serve.py` na raiz ou abra `Iniciar-IdentityOps.cmd` no Windows. Os registros ficam no SQLite local.
-- **Limites** — os papéis são simulados. Regras determinísticas avaliam conflitos e inatividade. O classificador de solicitações auxilia a triagem em outro fluxo. Campanhas não alteram permissões no Entra ID.
+- **Limites** — os papéis são simulados. O modelo local k-NN usa 17 exemplos fictícios para sugerir uma ação. As regras de conflito, conta desabilitada e inatividade prevalecem sobre a previsão. O modelo não foi validado para produção. O classificador de solicitações auxilia a triagem em outro fluxo. Campanhas não alteram permissões no Entra ID.
+
+**Revisão assistida** — Abra uma nova campanha e compare Nina (conflito), Leo (inatividade) e Iara (uso recente). Expanda a explicação para consultar os votos. O JSON inclui a versão do modelo, a previsão, a recomendação após a política e as métricas. As campanhas anteriores preservam as evidências originais.
 
 [Guia do laboratório e testes](lab/README.md)
 

@@ -5,6 +5,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 
 import reviews
+from advisor import recommend
 
 MATRIX = [
     ["SOD-01", "Criar pagamentos", "Aprovar pagamentos"],
@@ -31,6 +32,7 @@ def scope():
             flags.append("90 dias ou mais sem uso")
         risk = "Crítico" if not active else "Alto" if conflicts else "Moderado" if flags else "Baixo"
         result.append(dict(id=key, name=name, area=area, grant=grant, other=other, days=days,
+                           advice=recommend(active, conflicts, days),
                            active=active, flags=flags, risk=risk, blocked=bool(conflicts or not active)))
     return sorted(result,key=lambda item:["Crítico","Alto","Moderado","Baixo"].index(item["risk"]))
 
