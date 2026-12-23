@@ -33,7 +33,7 @@
    const label=document.createElement('div');label.textContent=item.label;
    card.append(n,label);
    if(item.count){
-    n.style.color=i===0?'#ffac84':'#73d6ff';
+    n.style.color=i===0?'#ffac84':'#f46857';
     const desc=document.createElement('small');desc.textContent=item.action;card.append(desc);
     if(queries[i]){
      const link=document.createElement('button');link.type='button';link.textContent='Ver evidência ↓';
@@ -76,7 +76,7 @@
   const doc=document.implementation.createHTMLDocument('IdentityOps | Relatório de revisão');
   doc.documentElement.lang='pt-BR';
   const meta=doc.createElement('meta');meta.setAttribute('charset','utf-8');doc.head.prepend(meta);
-  const css=doc.createElement('style');css.textContent='body{max-width:850px;margin:35px auto;padding:0 25px;color:#192e48;font:15px/1.5 Segoe UI,Arial}h1{font-size:26px}h2{color:#06588a;font-size:17px}h3{margin:0;font-size:15px}article{padding:10px 0;border-top:1px solid #cedaea;break-inside:avoid}p{margin:4px 0}aside{background:#eaf6fc;padding:12px;margin:16px 0}footer{margin-top:20px;color:#485a72}@media print{body{font-size:11pt;margin:0}}';doc.head.append(css);
+  const css=doc.createElement('style');css.textContent='body{max-width:850px;margin:35px auto;padding:0 25px;color:#27292e;font:15px/1.5 Segoe UI,Arial}h1{font-size:26px}h2{color:#93211d;font-size:17px}h3{margin:0;font-size:15px}article{padding:10px 0;border-top:1px solid #d0d1d4;break-inside:avoid}p{margin:4px 0}aside{background:#f0f3f6;padding:12px;margin:16px 0}footer{margin-top:20px;color:#484c55}@media print{body{font-size:11pt;margin:0}}';doc.head.append(css);
   function add(tag,text,parent=doc.body){
    const el=doc.createElement(tag);el.textContent=text;parent.append(el);return el;
   }
