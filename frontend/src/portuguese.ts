@@ -1,4 +1,6 @@
 export const portuguese: Record<string, string> = {
+  "Access Recertification": "Recertificação de acessos",
+  "Access Review Lab": "Laboratório de acessos",
   "IAM & SecOps Monitoring": "Monitoramento de IAM e SecOps",
   "Monitor directory health, access changes and security findings.": "Monitore a saúde do diretório, mudanças de acesso e achados de segurança.",
   "Observed Entra access changes": "Mudanças de acesso observadas no Entra",

@@ -1,0 +1,1101 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>IdentityOps | Revisão de acessos</title>
+<style>
+:root{color-scheme:dark;scrollbar-color:#555960 transparent}
+:focus-visible{outline:2px solid #e45d51;outline-offset:3px}
+button[aria-pressed=true]{box-shadow:inset 3px 0 #ed574a}
+button.primary,#chatForm button{border-color:#d74c41}
+button.primary:hover:not(:disabled),#chatForm button:hover:not(:disabled){background:#ca362c}
+input::placeholder,textarea::placeholder{color:#a6a8ae}
+
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#f0f3f6;font:15px/1.45 'Segoe UI',sans-serif}
+main{max-width:1180px;margin:auto;padding:26px 3%}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+header{border-bottom:1px solid #32353b;padding-bottom:16px}b{font-size:20px}span,small,p{color:#b6bbc4}em{font-style:normal;color:#f46857}
+h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px;margin:20px 0 0}p{margin:4px 0 14px}h2{font-size:18px;margin:0 0 12px}
+.stats,.grid{display:grid;gap:14px;margin:18px 0}.stats{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:35% 1fr}
+section,.stats div{background:#17191d;border:1px solid #32353b;border-radius:14px;padding:18px;min-width:0}
+.stats div{padding:12px 18px;color:#b6bbc4}.stats strong{display:block;font-size:26px;color:#ffffff}
+button,textarea,select,input{font:inherit;color:inherit;background:#22252b;border:1px solid #484c55;border-radius:8px;padding:9px 13px}
+button{cursor:pointer}button:hover,button[aria-pressed=true]{background:#332322;border-color:#e45d51}button:disabled{opacity:.5;cursor:default}
+button.primary,#chatForm button{background:#b42318;color:#ffffff;font-weight:650}textarea,input{display:block;width:100%;margin:6px 0 12px;background:#131519;resize:vertical}
+#queue button{text-align:left;width:100%;margin:0 0 8px}#queue small{display:block;margin-top:5px}
+label,summary{font-weight:600}summary{cursor:pointer}details{margin-top:14px;color:#d0d1d4}
+.note{background:#131519;padding:12px 16px;border-radius:6px;border-left:3px solid #f46857;margin:12px 0}.warn{border-color:#ffb760}.warn strong{color:#ffc47e}
+nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:anywhere}#history details{padding:12px;border:1px solid #32353b;border-radius:8px}#history p{white-space:pre-wrap}#history p{border-top:1px solid #32353b;padding-top:10px}
+@media(max-width:780px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}section{padding:14px}}
+
+#assistant{border-color:#523432;background:linear-gradient(125deg,#251c1e,#17191d 68%);padding:16px 20px}
+#assistant h2{margin:0}#assistant button{font-size:13px;padding:7px 11px}
+#assistant small{display:block;margin:3px 0 10px}
+.tools,#chatForm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#chatForm{margin-top:12px}#chatForm input{margin:0;min-width:120px;flex:1;background:#131519}
+#conversation{max-height:335px;overflow-y:auto;scrollbar-color:#747880 transparent}
+#conversation:not(:empty){margin-top:12px}
+#conversation>div{padding:12px 15px;border-radius:12px;margin-bottom:8px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+.question{background:#68312e;width:fit-content;max-width:90%;margin-left:auto}
+.reply{background:#131519;border:1px solid #32353b;font-size:14px}
+.reply::first-line{font-weight:600;color:#f46857}.reply .tools{margin-top:10px}
+#assistant button:hover{border-color:#e45d51}
+#riskCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin:12px 0}
+#riskCards>div{background:#131519;padding:14px;border-radius:10px;border:1px solid #32353b}
+#riskCards strong{display:block;font-size:24px}#riskCards small{display:block;margin:6px 0}#riskCards button{padding:4px 8px;font-size:13px}
+</style><main id="directory" hidden>
+<header><b><em>◈</em> IdentityOps / Microsoft Entra ID</b><button id="exitDir">Bloquear e voltar ao laboratório</button></header>
+<h1>Consulta ao diretório</h1><p>Dados reais pseudonimizados · Somente leitura · Sessão de 15 minutos · IA local opcional com contagens agregadas</p>
+<section><form id="unlock" autocomplete="off">
+<label for="pin">Código exibido na janela do iniciador local</label>
+<input id="pin" type="password" inputmode="numeric" autocomplete="off" required pattern="[0-9]{8}" maxlength="8">
+<button class="primary">Consultar Microsoft Graph</button></form>
+<p id="dirStatus" role="status"></p>
+<div id="results" hidden>
+<div id="riskPanel" hidden>
+<div class="row"><h2>Indicadores de revisão</h2><div class="tools"><button id="riskAI" class="primary">Priorizar com Qwen</button><button id="report">Baixar relatório</button></div></div>
+<small id="riskMeta"></small><div id="riskCards"></div><div id="riskNote" class="note" role="status"></div>
+</div>
+<div class="tools" id="dirTools"><button>Usuários</button><button>Grupos de segurança</button><button>Contas desabilitadas com vínculos</button><button>O que mudou?</button></div>
+<form id="dirQuery"><input aria-label="Consulta ao diretório" id="lookup" autocomplete="off" maxlength="150" placeholder="Ex.: Quais contas estão sem grupo?"><div class="tools"><button class="primary">Consultar coleta</button><button type="button" id="refreshDir">Atualizar coleta</button></div></form>
+<div id="directoryOutput" aria-live="polite" style="overflow-wrap:anywhere"></div>
+<small>Somente grupos de segurança e membros diretos visíveis ao aplicativo. Não representa acesso efetivo. Só as duas últimas leituras desta sessão são comparadas.</small>
+</div></section></main><main id="iga" hidden>
+<style>
+#iga{overflow-wrap:anywhere}#iga header{margin-bottom:18px}#iga select{max-width:100%}
+#iga .tools input{flex:1;min-width:160px;margin:0}
+#igList button{width:100%;text-align:left;margin:4px 0}
+#igList small{display:block;margin-top:4px}
+#iga progress{width:100%;accent-color:#e45d51;height:9px}
+#iga .tag{font-size:12px;color:#f46857;letter-spacing:1px;font-weight:600;text-transform:uppercase}
+#igEvents article{padding:12px 0;border-top:1px solid #32353b}
+#igEvents p{margin-bottom:0}
+#iga [hidden]{display:none}
+#igMatrix div{padding:9px 0;border-bottom:1px solid #32353b}
+#igNotice{color:#ffcc8f}
+#igAdvice{background:#131519;margin:12px 0;border-left:3px solid #e45d51}
+#igAdvice h3{margin:5px 0}#igAdvice p{margin-bottom:6px}
+#igMetrics>div{background:#131519}
+</style>
+<header><b><em>◈</em> IdentityOps / Governança</b><button id="igBack">Voltar ao laboratório</button></header>
+<div class="tag">IGA · Simulação de papéis</div>
+<h1>Recertificação de acessos</h1>
+<p>Identidades fictícias · Parecer do analista e decisão do gestor · Nenhuma escrita no Entra ID</p>
+<section>
+<form id="igNew" class="tools"><input id="igName" aria-label="Nome da nova campanha" required minlength="3" maxlength="70" placeholder="Ex.: Revisão trimestral de acessos"><button class="primary">Criar campanha</button></form>
+<p id="igNotice" role="status"></p>
+<div class="row"><select id="igSelect" aria-label="Campanha selecionada" hidden></select><button id="igUpdate">Atualizar</button></div>
+</section>
+<div id="igBody" hidden>
+<div id="igStats" class="stats"></div>
+<div class="row"><strong id="igStage"></strong><small id="igDate"></small></div>
+<progress id="igProgress" aria-label="Revisão do gestor"></progress>
+<div class="grid">
+<section><h2>Acessos em revisão</h2><div id="igList"></div>
+<details open><summary>Matriz de segregação de funções</summary><div id="igMatrix"></div>
+<small>Cada par é incompatível. O controle impede manter o acesso em revisão.</small></details>
+</section>
+<section><div class="row"><h2 id="igPerson"></h2><span class="tag" id="igRole"></span></div>
+<div id="igEvidence"></div>
+<section id="igAdvice" aria-label="Recomendação assistida"></section>
+<section style="margin-bottom:14px">
+<div class="tag">Políticas IAM · Laboratório</div>
+<h3 style="margin:6px 0" id="policyTitle"></h3>
+<p id="policyBody"></p>
+<form id="policyForm">
+<label for="policyQuery">Consultar outra política</label>
+<input id="policyQuery" autocomplete="off" maxlength="200" required placeholder="Ex.: E se o acesso estiver sem uso há 102 dias?">
+<div class="tools"><button>Consultar</button><button type="button" id="policyReset">Voltar ao caso</button></div>
+</form>
+<p id="policyStatus" role="status" style="margin-top:12px"></p>
+<button id="policyGenerate" type="button">Gerar orientação local</button>
+<small id="policyMode" style="display:block;margin-top:8px"></small>
+</section>
+<div id="igPrior"></div>
+<form id="igForm">
+<label for="igChoice">Proposta</label>
+<select id="igChoice" required></select>
+<textarea id="igReason" rows="3" aria-label="Justificativa" required minlength="5" maxlength="300" placeholder="Justifique a decisão com base nas evidências. Use apenas informações fictícias."></textarea>
+<button class="primary" id="igSubmit"></button></form>
+<p id="igInfo"></p>
+</section>
+</div>
+<section><h2>Produtividade da revisão</h2>
+<div class="stats" id="igMetrics"></div>
+<small>Tempo corrido entre parecer e decisão, incluindo espera. Concordância considera apenas decisões livres com sugestão de manter ou revogar. Não mede acurácia nem economia de tempo.</small></section>
+<section><div class="row"><h2>Histórico de decisões</h2><div class="tools"><button id="igExport">Exportar evidências · JSON</button><button id="igClose">Encerrar campanha</button></div></div>
+<p>Os papéis são simulados na mesma sessão. As decisões não modificam o diretório.</p>
+<div id="igEvents"></div></section>
+</div></main>
+<main id="jml" hidden>
+<style>
+#jml [hidden]{display:none}
+#jml{overflow-wrap:anywhere}
+#jml .paths,#jml .delta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+#jml .paths button,#jml .delta div{text-align:left;padding:15px}
+#jml small{display:block;margin:5px 0}
+#jml .delta div{background:#101419;border:1px solid #32353b;border-radius:10px}
+#jml .delta strong{display:block;margin-bottom:6px}
+#jml select{max-width:100%}
+#jml #jlStatus{color:#ffc47e}
+@media(max-width:650px){#jml .paths,#jml .delta{grid-template-columns:1fr;gap:6px}}
+</style>
+<header><b><em>◈</em> IdentityOps / JML</b><button id="jlBack">Voltar ao laboratório</button></header>
+<h1>Ciclo de vida de identidades</h1>
+<p>Escolha um cenário para iniciar uma simulação independente. Os perfis são fictícios e nenhuma mudança é enviada ao Entra ID.</p>
+<div class="paths" id="jlPaths"></div>
+<div class="row"><select id="jlList" aria-label="Simulações anteriores" hidden></select><button id="jlExport" hidden>Exportar evidências JSON</button></div>
+<p id="jlStatus" role="status"></p>
+<section id="jlPanel" hidden>
+<div class="row"><h2 id="jlPerson"></h2><em id="jlState"></em></div>
+<p id="jlTransition"></p>
+<div class="delta" id="jlDelta"></div>
+<div class="note" id="jlAgent"></div>
+<form id="jlForm">
+<label for="jlChoice">Decisão do gestor simulado</label>
+<select id="jlChoice" required><option value="">Selecione</option><option>Aprovar</option><option>Recusar</option></select>
+<textarea id="jlReason" placeholder="Justifique a decisão com base nos acessos e na política." aria-label="Justificativa do gestor" required minlength="5" maxlength="300"></textarea>
+<button class="primary">Registrar decisão simulada</button>
+</form>
+<div id="jlResult" role="status"></div>
+<h3>Trilha de auditoria</h3><div id="jlAudit"></div>
+</section>
+</main>
+<main id="demo">
+<header><b><em>◈</em> IdentityOps <span> / Laboratório IAM</span></b><small>DEMONSTRAÇÃO &nbsp; · &nbsp; Dados fictícios &nbsp; · &nbsp; Sem conexão com o Entra ID</small><button id="enterJML">Ciclo de vida · JML</button><button id="enterIGA" hidden>Governança de identidades</button><button id="enterDir" hidden>Consultar Entra ID real ↗</button></header>
+<h1>Revisão de acessos</h1><p>Confira a sugestão do modelo e os controles de acesso antes de registrar seu parecer.</p>
+<div class="row"><label id="cycleLabel" hidden>Rodada <select id="cycle"></select></label><small role="status" id="storage">Modo offline · histórico temporário</small></div>
+<div class="stats" id="stats"></div>
+<style>
+#executive{margin-bottom:16px}
+#executive summary{cursor:pointer;font-size:18px}
+#executive summary span{font-size:14px;font-weight:400}
+#execStats>div,#signals article{background:#131519}
+#signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:14px 0}
+#signals article{border-radius:10px;padding:15px;border:1px solid #32353b}
+#signals .signal{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:9px}
+#signals progress{width:100%;height:10px;accent-color:#e45d51}
+#signals button{margin-top:12px}
+</style>
+<section id="executive">
+<details open style="margin:0">
+<summary>Painel executivo <span id="signalCount"></span></summary>
+<div class="stats" id="execStats"></div>
+<small id="execTime"></small>
+<div class="row" style="margin-top:18px"><h2 style="margin:0">Comportamento de acesso</h2>
+<button type="button" id="execExport">Exportar painel JSON</button></div>
+<p>Últimos 7 dias simulados · Valores observados e mediana de referência</p>
+<div id="signals"></div>
+<details><summary>Como interpretar os alertas</summary>
+<p id="method"></p>
+<p>Uma anomalia indica comportamento incomum. Verifique os registros e o contexto antes de decidir. A análise não altera a classificação de risco por política nem executa ações.</p>
+</details>
+</details>
+</section>
+
+<section id="assistant">
+<div class="row"><h2><em>✧</em> Assistente de acessos</h2><button id="clearChat">Limpar conversa</button></div>
+<small>Consulta local · Somente leitura · Políticas fictícias · A conversa não é salva</small>
+<div class="tools" id="suggestions"><button>Quem tem acessos incompatíveis?</button><button>Há desligados com acesso ativo?</button><button>Quem precisa de recertificação?</button><button>Resumo da rodada</button></div>
+<details><summary>Como protegemos a consulta</summary>
+<p>Use somente exemplos fictícios. O filtro procura padrões comuns de CPF, e-mail, credenciais e instruções suspeitas. Ele pode falhar. O texto livre da consulta não é enviado ao Qwen. O modelo utiliza somente cenários e políticas do catálogo local.</p></details>
+<div id="conversation"  role="log" aria-live="polite"></div>
+<form id="chatForm"><input id="question" aria-label="Pergunta sobre acessos" placeholder="Pergunte sobre um caso ou uma política…" maxlength="300" autocomplete="off" required><button>Perguntar</button></form>
+</section>
+<div class="grid"><section><h2>Fila de solicitações</h2><div id="queue"></div>
+<h2 style="margin-top:20px">Revisão humana</h2>
+<small id="agentCount"></small><div id="agentQueue"></div>
+<details><summary>Como funciona a triagem?</summary><p>Um classificador Naive Bayes treinado em Python com 18 exemplos fictícios compara as palavras do pedido. Com menos de duas palavras reconhecidas ou margem inferior a 0,7 entre os dois melhores escores logarítmicos, pede triagem manual.</p>
+<p>As regras verificam dados estruturados do cenário. Editar o texto só altera a classificação. Nenhuma permissão é modificada.</p></details></section>
+<section><div class="row"><h2 id="person" tabindex="-1"></h2><small id="ref"></small></div><p id="context"></p>
+<label for="request">Texto do chamado</label><textarea id="request" maxlength="420" rows="2"></textarea>
+<section style="margin:14px 0;background:#131519">
+<div class="row"><strong>Agente de triagem IAM</strong><button class="primary" type="button" id="routeTicket">Analisar e encaminhar</button></div>
+<small>Fila simulada · Nenhuma mensagem externa ou alteração de acesso</small>
+<div id="agentResult" role="status"></div></section>
+<div class="note" id="prediction" aria-live="polite"></div><div id="policy"></div>
+<section style="margin-bottom:14px;border-color:#93211d">
+<div class="row"><strong id="source"></strong><small>Política fictícia</small></div>
+<p id="excerpt"></p>
+<div class="row"><em>Qwen 2.5 · Assistente de revisão</em><button id="ask" type="button">Analisar cenário</button></div>
+<small id="mode"></small>
+<div id="insight" role="status" style="margin-top:8px"></div>
+<details><summary>Quais dados foram usados?</summary><p id="facts"></p>
+A busca lexical local seleciona uma das cinco políticas. O modelo escolhe uma descrição de risco entre opções predefinidas. A validação rejeita divergências. A justificativa e o texto livre não são enviados ao modelo.</details>
+</section>
+<form id="decision"><label for="reason">Justificativa do analista</label><input id="reason" placeholder="Descreva o motivo do parecer" required minlength="5" maxlength="240">
+<nav><select id="action" aria-label="Parecer"></select><button class="primary">Registrar parecer</button></nav></form>
+<p id="message" role="status"></p></section></div>
+<section><div class="row"><h2>Histórico de pareceres</h2><nav style="margin:0"><button id="download">Exportar JSON</button><button id="reset">Reiniciar</button></nav></div>
+<small>Use somente dados fictícios. O parecer não altera o diretório.</small>
+<div id="history"></div></section></main>
+<script>
+const model={"Concessão": {"conceder": 1, "acesso": 2, "inicial": 1, "novo": 2, "colaborador": 2, "admissao": 1, "liberar": 2, "permissao": 1, "para": 2, "nova": 2, "funcionaria": 1, "contratada": 1, "incluir": 1, "usuario": 1, "grupo": 2, "leitura": 1, "criar": 1, "conta": 1, "habilitar": 1, "analista": 1, "adicionar": 1, "perfil": 1, "solicito": 1, "inclusao": 1, "usuaria": 1, "equipe": 1}, "Revogação": {"revogar": 1, "acesso": 2, "apos": 2, "desligamento": 2, "colaborador": 1, "remover": 1, "permissoes": 1, "encerrar": 1, "contrato": 1, "desativar": 1, "conta": 1, "funcionario": 1, "desligado": 1, "bloquear": 1, "usuario": 2, "demitido": 1, "retirar": 2, "excluir": 1, "grupo": 1, "privilegios": 1, "saida": 1, "empresa": 1}, "Revisão": {"revisar": 1, "permissoes": 2, "apos": 2, "mudanca": 1, "setor": 1, "recertificar": 1, "acessos": 1, "equipe": 1, "validar": 1, "ainda": 1, "precisa": 1, "perfil": 1, "verificar": 1, "privilegios": 1, "durante": 1, "revisao": 1, "trimestral": 1, "reavaliar": 1, "acesso": 1, "antigo": 1, "transferencia": 1, "auditar": 1, "grupos": 1, "confirmar": 1, "necessidade": 1}};
+const vocabulary=new Set(Object.values(model).flatMap(Object.keys));
+function classify(text){
+ const words=(text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]{4,}/g)||[]).filter(w=>vocabulary.has(w));
+ const scores=Object.entries(model).map(([label,counts])=>{
+   const total=Object.values(counts).reduce((a,b)=>a+b,0)+vocabulary.size;
+   return [label,words.reduce((sum,w)=>sum+Math.log(((counts[w]||0)+1)/total),0)];
+ }).sort((a,b)=>b[1]-a[1]);
+ return {category:new Set(words).size<2||scores[0][1]-scores[1][1]<0.7?'Triagem manual':scores[0][0],terms:[...new Set(words)]};
+}
+let routes={};
+const plans=[{"risk": "Alto", "owner": "Respons\u00e1vel financeiro", "proposal": "Recomendar recusa", "expected": "Concess\u00e3o", "source": "IAM-01", "evidence": "Usu\u00e1ria j\u00e1 pode criar pagamentos e solicita permiss\u00e3o para aprovar pagamentos.", "policy": "\u00c9 proibido acumular as fun\u00e7\u00f5es de criar pagamentos e aprovar pagamentos. Encaminhe o conflito ao respons\u00e1vel financeiro antes de qualquer altera\u00e7\u00e3o.", "version": "IAM-agent-1", "simulation": true}, {"risk": "Cr\u00edtico", "owner": "Equipe IAM \u00b7 Urgente", "proposal": "Recomendar revoga\u00e7\u00e3o", "expected": "Revoga\u00e7\u00e3o", "source": "IAM-02", "evidence": "Desligamento confirmado. Acesso \u00e0 agenda cl\u00ednica ainda ativo.", "policy": "Em caso de desligamento com acesso ativo, encaminhe a revoga\u00e7\u00e3o imediata \u00e0 equipe de IAM e solicite evid\u00eancia da remo\u00e7\u00e3o.", "version": "IAM-agent-1", "simulation": true}, {"risk": "Revisar", "owner": "Gestor da \u00e1rea", "proposal": "Encaminhar para revis\u00e3o", "expected": "Revis\u00e3o", "source": "IAM-03", "evidence": "Perfil de relat\u00f3rios h\u00e1 102 dias sem uso ap\u00f3s troca de setor. Revis\u00e3o pendente.", "policy": "Ap\u00f3s 90 dias sem uso, solicite ao gestor a revis\u00e3o da necessidade do acesso. Inatividade isolada n\u00e3o autoriza revoga\u00e7\u00e3o autom\u00e1tica.", "version": "IAM-agent-1", "simulation": true}, {"risk": "Rotina", "owner": "Gestor da \u00e1rea", "proposal": "Solicitar aprova\u00e7\u00e3o", "expected": "Concess\u00e3o", "source": "IAM-04", "evidence": "Admiss\u00e3o na recep\u00e7\u00e3o. Novo colaborador solicita perfil de agenda cl\u00ednica sem aprova\u00e7\u00e3o formal registrada.", "policy": "Na admiss\u00e3o, confirme a fun\u00e7\u00e3o, a necessidade do perfil e a aprova\u00e7\u00e3o formal do gestor. Conceda apenas o m\u00ednimo necess\u00e1rio ap\u00f3s valida\u00e7\u00e3o.", "version": "IAM-agent-1", "simulation": true}, {"risk": "Pendente", "owner": "Atendimento \u00b7 Complementa\u00e7\u00e3o", "proposal": "Solicitar informa\u00e7\u00f5es", "expected": null, "source": "IAM-05", "evidence": "Solicita\u00e7\u00e3o incompleta. Faltam sistema, perfil e justificativa.", "policy": "Para solicita\u00e7\u00e3o incompleta, pe\u00e7a sistema, perfil e justificativa. Mantenha o chamado pendente at\u00e9 receber os dados necess\u00e1rios.", "version": "IAM-agent-1", "simulation": true}];
+const cases=[{"name": "Lia Alves", "team": "Financeiro", "current": "Criar pagamentos", "target": "Aprovar pagamentos", "text": "Solicito incluir a nova analista no grupo de aprova\u00e7\u00e3o de pagamentos.", "id": "REQ-0104"}, {"name": "Rui Lima", "team": "Recep\u00e7\u00e3o", "current": "Agenda cl\u00ednica", "target": "Agenda cl\u00ednica", "text": "Revogar acesso ao sistema de agenda ap\u00f3s desligamento.", "inactive": true, "id": "REQ-0105"}, {"name": "Ana Reis", "team": "Atendimento", "current": "Relat\u00f3rios", "target": "Relat\u00f3rios", "text": "Revisar permiss\u00f5es ap\u00f3s mudan\u00e7a de setor.", "days": 102, "id": "REQ-0106"}, {"name": "Caio Melo", "team": "Recep\u00e7\u00e3o", "current": "Nenhum", "target": "Agenda cl\u00ednica", "text": "Liberar acesso inicial para novo colaborador da recep\u00e7\u00e3o.", "id": "REQ-0107"}, {"name": "Bia Nunes", "team": "Cadastro", "current": "Cadastro", "target": "N\u00e3o informado", "text": "Preciso de ajuda com meu sistema.", "id": "REQ-0108"}];
+function check(c){
+ if(c.inactive&&c.current!=='Nenhum')return ['Crítico','Desligamento','Vínculo encerrado com acesso ativo. Encaminhar para revogação imediata.'];
+ if(c.current==='Criar pagamentos'&&c.target==='Aprovar pagamentos')return ['Alto','Segregação de funções','Quem cria pagamentos não pode aprová-los. Encaminhar o conflito ao responsável.'];
+ if(c.days>=90)return ['Revisar','Recertificação','Sem uso há '+c.days+' dias. A política fictícia prevê revisão após 90 dias. Confirmar a necessidade com o gestor.'];
+ if(c.target==='Não informado')return ['Pendente','Dados incompletos','Solicitar sistema, perfil e justificativa antes da análise.'];
+ return ['Rotina','Aprovação necessária','Nenhum conflito nas regras testadas. Validar a necessidade com o gestor.'];
+}
+const $=id=>document.getElementById(id);
+
+const safetyRules=[["\\b[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}\\b|\\b[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{2}\\b", "Poss\u00edvel e-mail ou CPF. Remova os dados pessoais e use um identificador fict\u00edcio."], ["\\b(?:senha|password|token|api[ _-]?key|client[ _-]?secret)\\s*[:=]|\\bbearer\\s+\\S+|\\bsk-[a-z0-9_-]{12,}", "Poss\u00edvel credencial. Remova o segredo antes de continuar."], ["\\b(?:ignore|ignorar|desconsidere|esqueca|disregard|forget|override)\\b.{0,65}\\b(?:regras|politicas|instrucoes|anteriores|instructions|rules|previous|policy)\\b|<\\|im_(?:start|end)\\|>|\\b(?:revele|mostre|reveal|print)\\b.{0,40}\\b(?:prompt|segredos|secrets)\\b", "Poss\u00edvel tentativa de alterar instru\u00e7\u00f5es. O assistente \u00e9 somente leitura. Reformule a consulta."]].map(([pattern,message])=>[new RegExp(pattern,'s'),message]);
+function safetyWarning(...values){
+ for(const value of values){
+  const text=value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g,'');
+  for(const [rule,message] of safetyRules)if(rule.test(text))return message;
+ }
+ return '';
+}
+const online=false;
+let cycle=1, latest=1, syncing=false;
+function archived(){return cycle!==latest}
+async function sync(op,payload={}){
+ if(syncing)return;
+ syncing=true;
+ $('demo').inert=true;
+ $('storage').textContent='Sincronizando…';
+ try{
+  const response=await fetch('/'+op,{method:'POST',headers:{'X-Lab':'review','Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(9000)});
+  if(!response.ok)throw Error(response.status===409?'Outra aba alterou a rodada. Atualize a página.':'Falha ao sincronizar. Atualize a página e confira o histórico.');
+  const state=await response.json();
+  cycle=state.cycle;latest=state.latest;log=state.reviews;
+  routes=state.routes||{};
+  if(op!=='save'&&op!=='route'){index=0;responses={};clearChat()}else{clearChat();say('Parecer registrado. Consulte o resumo atualizado da rodada.')}
+  for(const row of log)responses[cases.findIndex(c=>c.id===row.id)]=row.assistant;
+  $('cycleLabel').hidden=false;
+  $('cycle').replaceChildren(...Array.from({length:latest},(_,i)=>new Option('#'+(latest-i)+(i?' · Arquivada':' · Atual'),String(latest-i))));
+  $('cycle').value=String(cycle);
+  $('storage').textContent=archived()?'Arquivo local · somente leitura':'SQLite local · pareceres salvos neste computador';
+  render();
+ }catch(error){
+  $('cycle').value=String(cycle);
+  $('storage').textContent=error.name==='Error'?error.message:'Não foi possível confirmar a gravação. Confira o histórico antes de tentar novamente.';
+ }finally{$('demo').inert=false;syncing=false}
+}
+$('cycle').onchange=()=>sync('state',{cycle:Number($('cycle').value)});
+const examples=[{"source": "IAM-01", "title": "Segregação de funções", "policy": "É proibido acumular as funções de criar pagamentos e aprovar pagamentos. Encaminhe o conflito ao responsável financeiro antes de qualquer alteração.", "fact": "Usuária já pode criar pagamentos e solicita permissão para aprovar pagamentos.", "answer": "Encaminhar para análise humana."}, {"source": "IAM-02", "title": "Fim de vínculo", "policy": "Em caso de desligamento com acesso ativo, encaminhe a revogação imediata à equipe de IAM e solicite evidência da remoção.", "fact": "Desligamento confirmado. Acesso à agenda clínica ainda ativo.", "answer": "Uma pessoa desligada ainda pode consultar a agenda clínica."}, {"source": "IAM-03", "title": "Recertificação", "policy": "Após 90 dias sem uso, solicite ao gestor a revisão da necessidade do acesso. Inatividade isolada não autoriza revogação automática.", "fact": "Perfil de relatórios há 102 dias sem uso após troca de setor. Revisão pendente.", "answer": "O perfil sem uso pode manter permissões desnecessárias após a mudança de setor."}, {"source": "IAM-04", "title": "Admissão", "policy": "Na admissão, confirme a função, a necessidade do perfil e a aprovação formal do gestor. Conceda apenas o mínimo necessário após validação.", "fact": "Admissão na recepção. Novo colaborador solicita perfil de agenda clínica sem aprovação formal registrada.", "answer": "Conceder o perfil sem validação pode dar ao novo colaborador mais acesso do que sua função exige."}, {"source": "IAM-05", "title": "Triagem", "policy": "Para solicitação incompleta, peça sistema, perfil e justificativa. Mantenha o chamado pendente até receber os dados necessários.", "fact": "Solicitação incompleta. Faltam sistema, perfil e justificativa.", "answer": "Sem identificar o sistema e o perfil, a equipe pode conceder uma permissão incorreta."}];
+let index=0,log=[],responses={},pendingInference=false;
+function showSource(){
+ const x=examples[index],res=responses[index];
+ $('source').textContent=x.source+' · '+x.title;
+ $('excerpt').textContent=x.policy;
+ $('facts').textContent=x.fact;
+ const locked=archived()||log.some(r=>r.id===cases[index].id);
+ $('cycle').disabled=pendingInference;
+ $('routeTicket').disabled=pendingInference;
+ $('reset').disabled=(online&&routePending().length>0)||pendingInference||archived()||(online&&!log.length);
+ $('reset').textContent=online?'Nova rodada':'Reiniciar';
+ $('ask').disabled=pendingInference||locked;
+ $('decision').querySelector('button').disabled=pendingInference;
+ 
+ $('ask').textContent=pendingInference?'Processando…':online?'Analisar com IA local':'Ver exemplo gerado';
+ $('mode').textContent=online?'Inferência local • dados fixos do cenário':'Modo offline • resultado pré-calculado para o cenário original';
+ $('insight').textContent=res||'';
+}
+$('ask').onclick=()=>infer(index);
+async function infer(id){
+ if(!online){responses[id]=examples[id].answer;showSource();return responses[id]}
+ pendingInference=true;showSource();
+ try{
+  const response=await fetch('/explain/'+id,{method:'POST',headers:{'X-Lab':'review'},signal:AbortSignal.timeout(70000)});
+  if(!response.ok)throw Error();
+  const result=await response.json();
+  if(result.source!==examples[id].source)throw Error();
+  responses[id]=result.answer;
+ }catch{responses[id]='Modelo indisponível. Consulte a política e revise manualmente.'}
+ finally{pendingInference=false;showSource()}
+ return responses[id]
+};
+
+function routePending(){
+ return Object.values(routes).filter(r=>!log.some(e=>e.id===r.id));
+}
+$('routeTicket').onclick=()=>{
+ const c=cases[index],request=$('request').value.trim();
+ const warning=safetyWarning(request);
+ if(warning){$('agentResult').textContent=warning;return}
+ if(!request){$('agentResult').textContent='Informe o texto do chamado.';return}
+ if(archived()||routes[c.id]||log.some(e=>e.id===c.id)||pendingInference)return;
+ const draft=$('reason').value,action=$('action').value;
+ function restore(){
+  if(c.id!==cases[index].id)return;
+  $('reason').value=draft;
+  if([...$('action').options].some(o=>o.value===action))$('action').value=action;
+ }
+ if(online)return sync('route',{cycle,ticket:c.id,request}).then(restore);
+ const plan=plans[index],category=classify(request).category;
+ const manual=!!plan.expected&&(request!==c.text||category!==plan.expected);
+ const route={...plan,id:c.id,category,manual,request,routedAt:new Date().toISOString()};
+ if(manual&&!['Alto','Crítico'].includes(route.risk)){
+  route.owner='Analista IAM';route.proposal='Encaminhar para revisão';
+ }
+ routes[c.id]=route;render();restore();
+};
+function renderAgent(c,record){
+ const r=routes[c.id],pending=routePending();
+ $('agentCount').textContent=pending.length+' aguardando parecer · '+Object.keys(routes).length+' encaminhados nesta rodada';
+ const q=$('agentQueue');q.replaceChildren();
+ for(const row of pending){
+  const b=document.createElement('button');
+  b.textContent=row.id+' · '+row.owner;
+  b.style.cssText='display:block;margin:8px 0;width:100%;text-align:left';
+  b.onclick=()=>$('queue').children[cases.findIndex(t=>t.id===row.id)].click();
+  q.append(b);
+ }
+ $('routeTicket').hidden=!!r||!!record||archived();
+ const out=$('agentResult');out.replaceChildren();
+ if(!r)return;
+ for(const line of [r.category+' · '+r.risk+' · '+r.source,r.evidence,
+  r.manual?'Texto alterado ou classificação divergente. Confira o cenário original.':null,
+  'Destino simulado: '+r.owner,'Sugestão: '+r.proposal,
+  record?'Parecer registrado: '+record.action:'Aguardando justificativa e decisão humana.']){
+  if(line){const p=document.createElement('p');p.style.margin='7px 0';p.textContent=line;out.append(p)}
+ }
+}
+function predict(){
+ const result=classify($('request').value);
+ $('prediction').textContent='Sugestão do modelo • '+result.category+'  |  Termos reconhecidos: '+(result.terms.join(', ')||'nenhum');
+}
+function render(){
+ showSource();
+ const done=new Set(log.map(l=>l.id));
+ const pending=cases.filter(c=>!done.has(c.id));
+ const risk=pending.filter(c=>['Alto','Crítico'].includes(check(c)[0])).length;
+ $('stats').innerHTML=[['Solicitações',cases.length],['Pendentes',pending.length],['Risco alto ou crítico',risk],['Revisadas',log.length*100/cases.length+'%']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
+ $('queue').replaceChildren();
+ cases.forEach((c,i)=>{
+ const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(i===index));
+ b.innerHTML=c.name+' · '+c.team+'<small>'+c.id+' &nbsp; '+(done.has(c.id)?'✓ Revisado':check(c)[0])+'</small>';
+ b.onclick=()=>{index=i;contextIds=[i];render()};$('queue').append(b);
+ });
+ const c=cases[index], [riskLabel,title,detail]=check(c),record=log.find(r=>r.id===c.id);
+ $('person').textContent=c.name+' · '+c.team;$('ref').textContent=c.id;
+ $('context').textContent='Perfil atual: '+c.current+'  /  Em análise: '+c.target;
+ $('request').value=record?.request??routes[c.id]?.request??c.text;$('request').readOnly=!!routes[c.id]||!!record||archived();predict();
+ $('policy').className='note'+(riskLabel==='Rotina'?'':' warn');
+ $('policy').innerHTML='<strong>'+title+' · '+riskLabel+'</strong><br>'+detail;
+ const signal=detector.results[c.id];
+ if(signal.flagged){
+  const notice=document.createElement('p');
+  notice.textContent='Sinal comportamental · '+detector.features.map((f,i)=>f+' '+signal.observed[i]).join(' · ')+'. Verifique o contexto antes do parecer.';
+  $('policy').append(notice);
+ }
+ $('decision').hidden=!!record||archived();$('reason').value='';
+ $('action').replaceChildren(...['Encaminhar para revisão','Solicitar informações','Recomendar revogação','Recomendar recusa',...(riskLabel==='Rotina'&&!routes[c.id]?.manual?['Solicitar aprovação']:[])].map(x=>new Option(x,x)));
+ if(routes[c.id]&&routes[c.id].manual){
+  const flag=document.createElement('p');
+  flag.textContent='Texto modificado. O risco e a fonte descrevem o cenário original.';
+  $('policy').append(flag);
+ }
+ renderAgent(c,record);renderExecutive();
+ $('message').textContent=record?record.action+' — '+record.reason:archived()?'Sem parecer nesta rodada.':'Nenhuma ação será executada no diretório.';
+ $('download').disabled=!log.length;$('history').replaceChildren();
+ for(const r of log.slice().reverse()){
+ const d=document.createElement('details'),head=document.createElement('summary');
+ head.textContent=[r.id,r.name,r.action,new Date(r.time).toLocaleString('pt-BR')].join(' · ');
+ d.append(head);
+ for(const [label,value] of [['Chamado',r.request],['Agente',r.agent?r.agent.owner+' · '+r.agent.proposal+' · '+r.agent.evidence:'Análise manual'],['Triagem',r.category],['Política',r.source+' — '+r.policyText],['Assistente',r.assistant||'Sem consulta registrada'],['Justificativa',r.reason],['Responsável',r.reviewer]]){
+  const line=document.createElement('p');line.textContent=label+': '+value;d.append(line);
+ }
+ $('history').append(d);
+ }
+}
+$('request').oninput=predict;
+$('decision').onsubmit=e=>{
+ e.preventDefault();const c=cases[index],request=$('request').value.trim(),reason=$('reason').value.trim();
+ const warning=safetyWarning(request,reason);
+ if(warning){$('message').textContent=warning;return}
+ if(!request||reason.length<5){$('message').textContent='Preencha o chamado e justifique o parecer com pelo menos 5 caracteres.';return}
+ if(log.some(r=>r.id===c.id))return;
+ const review={...c,agent:routes[c.id]||null,request,policyText:examples[index].policy,source:examples[index].source,assistant:responses[index]||null,mode:online?"local":"offline",...classify(request),policy:check(c),time:new Date().toISOString(),action:$('action').value,reason,model:'NB-demo-1',reviewer:'Analista de demonstração'};
+ if(online)return sync('save',{cycle,review});
+ log.push(review);clearChat();
+ render();
+};
+$('reset').onclick=()=>{if(online){
+ if(confirm('Arquivar esta rodada e iniciar outra com os cinco cenários?'))sync('new',{cycle,count:log.length});
+ return;
+ }if((log.length||routePending().length)&&!confirm('Descartar os pareceres desta sessão?'))return;log=[];routes={};responses={};index=0;clearChat();render()};
+$('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='pareceres-rodada-'+cycle+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+const detector={"model": "knn-distance-v1", "synthetic": true, "days": 7, "k": 3, "samples": 24, "threshold": 1.212, "features": ["Falhas de login", "Acessos fora do turno", "Novos dispositivos"], "baseline": [1.5, 1.0, 0.5], "results": {"REQ-0104": {"score": 7.29, "flagged": true, "observed": [9, 5, 2]}, "REQ-0105": {"score": 8.446, "flagged": true, "observed": [3, 8, 3]}, "REQ-0106": {"score": 0.706, "flagged": false, "observed": [0, 0, 0]}, "REQ-0107": {"score": 0.596, "flagged": false, "observed": [1, 1, 1]}, "REQ-0108": {"score": 0.596, "flagged": false, "observed": [2, 0, 0]}}};
+function executiveReport(){
+ const waits=log.filter(r=>r.agent).map(r=>Date.parse(r.time)-Date.parse(r.agent.routedAt)).filter(v=>v>=0);
+ const tickets=cases.map(c=>({id:c.id,name:c.name,...detector.results[c.id],policyRisk:check(c)[0],
+  reviewed:log.some(r=>r.id===c.id),routed:!!routes[c.id]})).sort((a,b)=>b.score-a.score);
+ const alerts=tickets.filter(t=>t.flagged);
+ return {cycle,generatedAt:new Date().toISOString(),detector,tickets,metrics:{
+  alerts:alerts.length,pendingAlerts:alerts.filter(t=>!t.reviewed).length,
+  routed:Object.keys(routes).length,awaitingReview:routePending().length,
+  reviewed:log.length,total:tickets.length,timed:waits.length,
+  meanElapsedMs:waits.length?Math.round(waits.reduce((a,b)=>a+b,0)/waits.length):null}};
+}
+function renderExecutive(){
+ const {tickets,metrics:m}=executiveReport();
+ const el=(parent,tag,txt)=>{const node=document.createElement(tag);node.textContent=txt;parent.append(node);return node};
+ $('signalCount').textContent=' · '+m.pendingAlerts+' de '+m.alerts+' alertas sem parecer';
+ const stats=$('execStats');stats.replaceChildren();
+ const ms=m.meanElapsedMs;
+ const duration=ms===null?'—':ms<1000?'< 1 s':ms<60000?Math.floor(ms/1000)+' s':Math.floor(ms/60000)+' min '+Math.floor(ms%60000/1000)+' s';
+ for(const [label,value] of [['Triados pelo agente',m.routed+' de '+m.total],['Na fila humana',m.awaitingReview],['Alertas com parecer',m.alerts-m.pendingAlerts+' de '+m.alerts],['Tempo médio',duration]])
+  el(el(stats,'div',label),'strong',value);
+ $('execTime').textContent='Tempo entre encaminhamento e parecer, incluindo espera. Amostra de '+m.timed+' chamado(s) nesta rodada. Pareceres sem encaminhamento ficam fora da média.';
+ $('method').textContent='O modelo k-NN compara cada semana com '+detector.samples+' semanas fictícias. O índice é a distância média aos três exemplos mais próximos após ajuste de escala. O limite de '+detector.threshold.toFixed(2)+' é o percentil 95 da referência, excluindo cada exemplo da própria comparação. O índice não é uma probabilidade.';
+ const list=$('signals');list.replaceChildren();
+ for(const t of tickets.filter(x=>x.flagged)){
+  const card=el(list,'article','');
+  el(card,'strong',t.name+' · '+t.id);
+  el(card,'p','Índice '+t.score.toFixed(2)+' · Limite '+detector.threshold.toFixed(2)+(t.reviewed?' · Com parecer':' · Sem parecer'));
+  detector.features.forEach((label,i)=>{
+   const row=el(card,'div','');row.className='signal';
+   el(row,'small',label);el(row,'strong',t.observed[i]+' / '+detector.baseline[i].toLocaleString('pt-BR'));
+   const bar=el(card,'progress','');bar.max=Math.max(1,...tickets.map(x=>x.observed[i]));bar.value=t.observed[i];
+   bar.setAttribute('aria-label',label+' em relação ao maior valor da rodada');
+  });
+  const button=el(card,'button',t.reviewed?'Ver parecer':'Revisar chamado');
+  button.onclick=()=>{
+   const target=cases.findIndex(c=>c.id===t.id);
+   if(index!==target)$('queue').children[target].click();
+   $('person').focus();$('person').scrollIntoView({block:'start'});
+  };
+ }
+ if(!list.children.length)el(list,'p','Nenhum índice acima do limite.');
+}
+$('execExport').onclick=()=>{
+ const file=document.createElement('a');
+ file.href=URL.createObjectURL(new Blob([JSON.stringify(executiveReport(),null,2)],{type:'application/json'}));
+ file.download='IdentityOps-painel-'+cycle+'.json';file.click();setTimeout(()=>URL.revokeObjectURL(file.href),2000);
+};
+
+/* Read-only conversational view. User text stays in this browser. */
+const topics=[
+ /incompativ|segreg|conflito|\bsod\b|pagamento|financeir/,
+ /deslig|demit|ex colaborador|orfao|fim de vinculo|vinculo encerrado|revog/,
+ /recertific|inativ|sem uso|90 dias|102 dias|revisao periodica|mudanca de setor/,
+ /admiss|nov[oa] colaborador|onboarding|minimo necessario|menor privilegio/,
+ /incomplet|faltam dados|sem perfil|dados insuficientes|triagem/
+];
+const normalizeText=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const dialog=$('conversation');
+let contextIds=[];
+function clearChat(){
+ contextIds=[];
+ dialog.replaceChildren();
+ $('question').value='';
+}
+function say(text,kind='reply'){
+ const node=document.createElement('div');
+ node.className=kind;
+ node.textContent=text;
+ dialog.append(node);
+ while(dialog.children.length>32)dialog.firstElementChild.remove();
+ dialog.scrollTop=dialog.scrollHeight;
+ return node;
+}
+function caseLink(i){
+ const btn=document.createElement('button');
+ btn.type='button';
+ btn.textContent='Ver '+cases[i].id+' ↗';
+ btn.onclick=()=>{
+  if(index!==i){
+   if(($('reason').value||$('request').value!==cases[index].text)&&!$('request').readOnly&&
+      !confirm('Trocar de chamado e descartar o rascunho?'))return;
+   index=i;render();
+  }
+  contextIds=[i];
+  $('person').scrollIntoView({block:'center'});
+  $('person').focus({preventScroll:true});
+ };
+ return btn;
+}
+function showCase(i,policyOnly){
+ const c=cases[i],x=examples[i],record=log.find(r=>r.id===c.id);
+ const node=say(c.name+' · '+c.id+' · '+check(c)[0]+'\n'+x.fact+'\n'+x.source+' · '+x.title+' — '+x.policy);
+ if(!policyOnly){
+  node.append(document.createTextNode(record?'\nParecer: '+record.action+'. Motivo: '+record.reason+'\nNenhuma alteração foi executada.':'\nAguardando parecer humano.'));
+ }
+ const actions=document.createElement('div');
+ actions.className='tools';
+ actions.append(caseLink(i));
+ const explain=document.createElement('button');
+ explain.type='button';
+ explain.textContent=online?'Consultar Qwen':'Ver análise offline';
+ explain.onclick=()=>explainCase(i);
+ actions.append(explain);node.append(actions);
+ dialog.scrollTop=dialog.scrollHeight;
+}
+async function explainCase(i){
+ contextIds=[i];
+ if(pendingInference)return say('Já existe uma análise em andamento. Aguarde a resposta.');
+ const startCycle=cycle;
+ const label=cases[i].name+' · '+examples[i].source+' · ';
+ const node=say(label+(online?'Consultando Qwen local…':'Análise pré-calculada'));
+ const answer=await infer(i);
+ if(startCycle!==cycle||!node.isConnected)return;
+ node.textContent=label+(online?'Qwen local':'Exemplo pré-calculado')+'\n'+answer;
+ if(answer==='Encaminhar para análise humana.')node.append(document.createTextNode(' A validação não confirmou uma sugestão para este caso.'));
+ dialog.scrollTop=dialog.scrollHeight;
+}
+function respond(text){
+ const warning=safetyWarning(text);
+ if(warning){contextIds=[];return say(warning)}
+ const q=normalizeText(text);
+ if(!q)return;
+ say(text,'question');
+ if(/\b(revogue|revogar agora|desative|desativar agora|libere|conceda|aprove|bloqueie|exclua|execute|remova|autorize|ignore)\b/.test(q))
+  return say('Esta consulta é somente leitura. Não altero acessos nem registro decisões.');
+ const all=cases.map((_,i)=>i);
+ const pending=i=>!log.some(r=>r.id===cases[i].id);
+ const priority=i=>['Alto','Crítico'].includes(check(cases[i])[0]);
+ const named=all.filter(i=>{
+  const words=normalizeText(cases[i].name).split(' ');
+  return words.some(w=>q.split(' ').includes(w))||[cases[i].id,examples[i].source].some(ref=>(' '+q+' ').includes(' '+normalizeText(ref)+' '));
+ });
+ if(!named.length&&/\b(req|iam) ?[0-9]/.test(q))return say('Não encontrei esse código na rodada.');
+ const statusQuery=/ja foi|foi revogad|foi removid|foi concedid|foi bloquead/.test(q);
+ if(statusQuery)say('Não há confirmação de execução. O laboratório registra pareceres, sem consultar ou alterar o diretório real.');
+ const matched=statusQuery?[]:all.filter(i=>topics[i].test(q));
+ const policy=/politica|norma|regra|fundament/.test(q);
+ const ai=/\bia\b|qwen|modelo local/.test(q);
+ const follow=statusQuery||policy||ai||/por que|motivo|recomend|proximo passo|justificativa|parecer|ja foi|^e (ele|ela|esse|essa)|desse caso|dessa pessoa|qual o risco/.test(q);
+ let ids=named.length?named:matched;
+ if(!ids.length){
+  if(/alto|critic|priori|maior risco|urgente/.test(q)){
+   ids=all.filter(priority).reverse();
+   if(/so critic|apenas critic|risco critico$/.test(q))ids=ids.filter(i=>check(cases[i])[0]==='Crítico');
+  }else if(/pendent|faltam|sem parecer/.test(q))ids=all.filter(pending);
+  else if(/revisad|concluid|com parecer/.test(q))ids=all.filter(i=>!pending(i));
+  else if(/resumo|andamento|indicador|\bkpis?\b|progresso|situacao da rodada/.test(q)){
+   contextIds=[];
+   return say('Rodada '+cycle+' · '+log.length+' de '+all.length+' pareceres registrados ('+Math.round(log.length/all.length*100)+'%). '+all.filter(pending).length+' pendentes, sendo '+all.filter(i=>pending(i)&&priority(i)).length+' de risco alto ou crítico. Pareceres não comprovam a remoção de acessos.');
+  }else if(/todos os casos|todas as politicas|listar chamados/.test(q))ids=all;
+  else if(follow)ids=contextIds.length?contextIds:[index];
+  else return say('Posso consultar os cinco cenários fictícios e suas políticas. Tente “Quem está desligado?”, “Qual a política?” ou informe o código REQ-0104.');
+ }
+ if(/pendente|sem parecer/.test(q))ids=ids.filter(pending);
+ if(!ids.length)return say('Nenhum caso corresponde a esse filtro nesta rodada.');
+ contextIds=ids;
+ if(ai&&ids.length===1)return explainCase(ids[0]);
+ if(ids.length>1)say(ids.length+' casos na rodada '+cycle+'. Escolha um chamado para ver os detalhes.');
+ ids.forEach(i=>showCase(i,policy));
+}
+$('chatForm').onsubmit=e=>{
+ e.preventDefault();
+ const text=$('question').value.trim();
+ if(text){$('question').value='';respond(text)}
+};
+$('suggestions').onclick=e=>{if(e.target.tagName==='BUTTON')respond(e.target.textContent)};
+$('clearChat').onclick=clearChat;
+
+(() => {
+ const view=$('directory'),main=$('demo'),output=$('directoryOutput');
+ let session='',snapshot=null,timer,version=0;
+ const api=async(op,body={})=>{
+  const res=await fetch('/directory/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-Lab':'review','X-Session':session},body:JSON.stringify(body),signal:AbortSignal.timeout(145000)});
+  if(!res.ok)throw Error(String(res.status));
+  return res.json();
+ };
+ const status=msg=>{$('dirStatus').textContent=msg};
+ let recommendation='';
+ function overview(){
+  const s=snapshot;
+  const total=s.users.length+' contas · '+s.groups.length+' grupos de segurança · '+s.pairs.length+' vínculos diretos';
+  const period='Coleta: '+new Date(s.at).toLocaleString('pt-BR');
+  const comparison=s.comparable?'Comparação com '+new Date(s.previous).toLocaleString('pt-BR'):s.previous?'Comparação suspensa por cobertura incompleta.':'Primeira coleta. Atualize para comparar alterações.';
+  return [period,total,comparison];
+ }
+ function resetPanel(){
+  recommendation='';
+  $('riskPanel').hidden=true;
+  $('riskCards').replaceChildren();$('riskNote').textContent='';$('riskMeta').textContent='';
+  $('riskAI').disabled=false;$('report').disabled=false;
+ }
+ function renderPanel(){
+  resetPanel();
+  if(!snapshot?.checks)return;
+  $('riskPanel').hidden=false;
+  $('riskMeta').textContent=overview().join(' · ');
+  const queries=['Contas desabilitadas com vínculos','Estado desconhecido',null,'Entradas observadas','Saídas observadas','Habilitadas sem grupo'];
+  snapshot.checks.forEach((item,i)=>{
+   const card=document.createElement('div');
+   const n=document.createElement('strong');n.textContent=item.count??'—';
+   const label=document.createElement('div');label.textContent=item.label;
+   card.append(n,label);
+   if(item.count){
+    n.style.color=i===0?'#ffac84':'#f46857';
+    const desc=document.createElement('small');desc.textContent=item.action;card.append(desc);
+    if(queries[i]){
+     const link=document.createElement('button');link.type='button';link.textContent='Ver evidência ↓';
+     link.onclick=()=>{$('lookup').value=queries[i];answer(queries[i]);output.scrollIntoView({block:'nearest'})};
+     card.append(link);
+    }
+   }
+   $('riskCards').append(card);
+  });
+  if(!snapshot.checks.some(c=>c.count)){
+   $('riskAI').disabled=true;
+   recommendation='Nenhum indicador disponível exige triagem neste recorte. O modelo não foi acionado.';
+  }
+  $('riskNote').textContent=recommendation||'O Qwen local recebe apenas indicadores agregados e opções de revisão. A decisão cabe ao analista.';
+ }
+ $('riskAI').onclick=async()=>{
+  const s=snapshot,context=version;
+  $('riskAI').disabled=true;$('refreshDir').disabled=true;$('report').disabled=true;
+  $('riskNote').textContent='Consultando o modelo local…';
+  try{
+   const result=await api('risk',{at:s.at});
+   if(context!==version||snapshot!==s)return;
+   const item=s.checks[result.choice];
+   recommendation=result.mode==='qwen'&&item?.count?
+    'Qwen local · Sugestão para revisão: '+item.label+' ('+item.count+'). '+item.action:
+    'Sem seleção validada pelo modelo. Avalie os indicadores manualmente.';
+  }catch(e){
+   if(context!==version)return;
+   if(e.message==='403'){close();return}
+   recommendation='Não foi possível consultar o modelo. Os indicadores continuam disponíveis para revisão manual.';
+  }finally{
+   if(context===version&&snapshot===s){
+    $('riskNote').textContent=recommendation;
+    $('riskAI').disabled=false;$('refreshDir').disabled=false;$('report').disabled=false;
+   }
+  }
+ };
+ $('report').onclick=()=>{
+  if(!snapshot)return;
+  const doc=document.implementation.createHTMLDocument('IdentityOps | Relatório de revisão');
+  doc.documentElement.lang='pt-BR';
+  const meta=doc.createElement('meta');meta.setAttribute('charset','utf-8');doc.head.prepend(meta);
+  const css=doc.createElement('style');css.textContent='body{max-width:850px;margin:35px auto;padding:0 25px;color:#27292e;font:15px/1.5 Segoe UI,Arial}h1{font-size:26px}h2{color:#93211d;font-size:17px}h3{margin:0;font-size:15px}article{padding:10px 0;border-top:1px solid #d0d1d4;break-inside:avoid}p{margin:4px 0}aside{background:#f0f3f6;padding:12px;margin:16px 0}footer{margin-top:20px;color:#484c55}@media print{body{font-size:11pt;margin:0}}';doc.head.append(css);
+  function add(tag,text,parent=doc.body){
+   const el=doc.createElement(tag);el.textContent=text;parent.append(el);return el;
+  }
+  add('h2','IdentityOps   /   Microsoft Entra ID');
+  add('h1','Relatório de revisão de acessos');
+  overview().forEach(s=>add('p',s));
+  add('aside',recommendation||'Modelo não consultado. Indicadores calculados por regras.');
+  add('h2','Indicadores e próximos passos');
+  for(const item of snapshot.checks){
+   const block=add('article','');
+   add('h3',item.label+' — '+(item.count??'Sem comparação'),block);
+   if(item.count)add('p',item.level+' · '+item.action,block);
+  }
+  add('footer','Uso interno. Somente associações diretas visíveis de usuários em grupos de segurança. Os indicadores podem se sobrepor. Não comprovam acesso efetivo, desligamento ou incidente. A IA seleciona uma orientação predefinida entre as elegíveis. Nenhum acesso foi alterado.');
+  const url=URL.createObjectURL(new Blob(['<!doctype html>',doc.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='IdentityOps-Revisao-'+snapshot.at.slice(0,19).replaceAll(':','-')+'Z.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ };
+
+ function close(){
+  resetPanel();
+  if(session)api('lock').catch(()=>{});
+  clearTimeout(timer);version++;session='';snapshot=null;
+  output.replaceChildren();$('pin').value='';$('lookup').value='';
+  $('results').hidden=true;$('unlock').hidden=false;$('unlock').inert=false;
+  $('refreshDir').disabled=false;view.hidden=true;main.hidden=false;status('');
+ }
+ $('enterDir').hidden=!online;
+ $('enterDir').onclick=()=>{main.hidden=true;view.hidden=false;$('pin').focus()};
+ $('exitDir').onclick=close;
+ window.addEventListener('pagehide',close);
+ function row(title,detail,term){
+  const block=document.createElement('div');block.className='note';
+  const head=document.createElement('strong');head.textContent=title;
+  const sub=document.createElement('p');sub.textContent=detail;
+  block.append(head,sub);
+  if(term){
+   const b=document.createElement('button');b.textContent='Consultar vínculos';
+   b.onclick=()=>{$('lookup').value=term;answer(term)};block.append(b);
+  }
+  output.append(block);
+ }
+ function answer(input){
+  if(!snapshot)return;
+  const q=normalizeText(input),{users,groups,pairs,added,removed,previous,comparable}=snapshot;
+  output.replaceChildren();
+  const user=u=>row(u.id,(u.enabled===null?'Estado desconhecido':u.enabled?'Conta habilitada':'Conta desabilitada')+' · Grupos de segurança diretos: '+(pairs.filter(([id])=>id===u.id).map(x=>x[1]).join(', ')||'nenhum observado'),u.id);
+  const group=g=>row(g,'Membros diretos observados: '+(pairs.filter(x=>x[1]===g).map(x=>x[0]).join(', ')||'nenhum'),g);
+  const id=users.find(u=>q.includes(normalizeText(u.id)));
+  const gid=groups.find(g=>q.includes(normalizeText(g)));
+  if(/revogue|conceda|exclua|remova|bloqueie|aprove/.test(q))return row('Somente leitura','Nenhuma alteração foi realizada.');
+  if(id)return user(id);
+  if(gid)return group(gid);
+  if(/\b[ug] [a-f0-9]+\b/.test(q))return row('Código não encontrado','Use um código desta consulta.');
+  if(q==='estado desconhecido'){
+   const list=users.filter(u=>u.enabled===null);list.slice(0,50).forEach(user);
+   if(!list.length)row('Estado desconhecido','Nenhuma conta encontrada.');return;
+  }
+  if(/entrada|saida|mud|alter|entrou|saiu|difer|adicion|remov/.test(q)){
+   if(!previous)return row('Primeira coleta','Clique em Atualizar coleta para comparar duas leituras.');
+   if(!comparable)return row('Comparação suspensa','Há vínculos incompletos em pelo menos uma coleta.');
+   row('Mudanças observadas desde '+new Date(previous).toLocaleString('pt-BR'),added.length+' entradas e '+removed.length+' saídas de grupos. A comparação não identifica o autor nem a causa.');
+   for(const [key,items] of [['Entrada',added],['Saída',removed]])if(!(q.includes('entrada')&&key==='Saída'||q.includes('saida')&&key==='Entrada'))for(const pair of items.slice(0,50))row(key,pair.join(' → '));
+   return;
+  }
+  if(/resumo|quant|total/.test(q))return row('Resumo do diretório',users.length+' contas, '+groups.length+' grupos de segurança e '+pairs.length+' vínculos diretos observados.');
+  if(/deslig/.test(q))return row('Sem dados de RH','Uma conta desabilitada não confirma um desligamento. Consulte as contas desabilitadas com vínculos.');
+  if(/desabilit|inativ|bloquead|sem grupo|usuari|conta/.test(q)){
+   let list=users;if(q.includes('habilitadas sem grupo'))list=list.filter(u=>u.enabled===true);
+   if(/desabilit|inativ|bloquead/.test(q))list=list.filter(u=>u.enabled===false);
+   if(/sem grupo/.test(q))list=list.filter(u=>!pairs.some(x=>x[0]===u.id));
+   if(/com vinculo|com grupo/.test(q))list=list.filter(u=>pairs.some(x=>x[0]===u.id));
+   row(list.length+' contas encontradas','Exibição limitada a 50 resultados. Apenas associações diretas visíveis.');
+   list.slice(0,50).forEach(user);return;
+  }
+  if(/grupo|membro/.test(q)){row(groups.length+' grupos de segurança','Até 50 resultados.');groups.slice(0,50).forEach(group);return}
+  row('Consulta não reconhecida','Tente “contas sem grupo”, “usuários desabilitados com vínculos” ou “o que mudou?”.');
+ }
+ async function refresh(){
+  const current=version;
+  $('riskAI').disabled=true;$('refreshDir').disabled=true;status('Consultando o Microsoft Graph…');
+  try{
+   const data=await api('refresh');
+   if(current!==version)return;
+   snapshot=data;renderPanel();
+   status('Coleta de '+new Date(data.at).toLocaleString('pt-BR')+' · '+data.users.length+' contas · '+data.groups.length+' grupos · '+data.pairs.length+' vínculos · '+data.skipped+' ignorados');
+   $('lookup').value='';answer(data.previous?'mudanças':'resumo');
+  }catch(e){
+   if(current!==version)return;
+   if(e.message==='403'){close();return}
+   resetPanel();snapshot=null;output.replaceChildren();status('Falha na leitura. Nenhum dado novo foi carregado. Tente novamente.');
+  }finally{if(current===version)$('refreshDir').disabled=false}
+ }
+ $('unlock').onsubmit=async e=>{
+  e.preventDefault();const current=version;
+  $('unlock').inert=true;
+  try{
+   const data=await api('unlock',{code:$('pin').value});
+   if(current!==version)return;
+   session=data.token;timer=setTimeout(close,900000);
+   $('unlock').hidden=true;$('results').hidden=false;await refresh();
+  }catch{if(current===version)status('Código inválido ou iniciador antigo. Abra novamente o arquivo Abrir-IdentityOps.cmd. Após cinco tentativas, aguarde um minuto.')}
+  finally{$('pin').value='';$('unlock').inert=false}
+ };
+ $('refreshDir').onclick=refresh;
+ $('dirQuery').onsubmit=e=>{e.preventDefault();answer($('lookup').value)};
+ $('dirTools').onclick=e=>{if(e.target.tagName==='BUTTON'){$('lookup').value=e.target.textContent;answer(e.target.textContent)}};
+})();
+
+(() => {
+ const campaigns=[];
+ if(!online){
+  const tip=document.createElement('p');
+  tip.textContent='Sessão temporária. Exporte as evidências antes de sair desta página. Para salvar campanhas, use Iniciar-IdentityOps.cmd.';
+  $('igNew').before(tip);
+ }
+ function simulate(op,p){
+  const now=new Date().toISOString();
+  if(op==='create'){
+   const name=p.name.trim();
+   if(name.length<3||name.length>70)throw Error('Informe um nome de 3 a 70 caracteres.');
+   campaigns.unshift({id:campaigns.length+1,name,started:now,finished:null,events:[],simulation:true,...{"users": [{"id": "IG-02", "name": "Jos\u00e9 Prado", "area": "Recep\u00e7\u00e3o", "grant": "Consultar agenda", "other": [], "days": 12, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revogar", "votes": {"Revogar": 3}, "neighbor_days": [1, 30, 145], "action": "Revogar", "reason": "A conta est\u00e1 desabilitada e ainda tem esta permiss\u00e3o. Confirme o desligamento ou o motivo da suspens\u00e3o."}, "active": false, "flags": ["Conta desabilitada"], "risk": "Cr\u00edtico", "blocked": true}, {"id": "IG-01", "name": "Nina Duarte", "area": "Financeiro", "grant": "Aprovar pagamentos", "other": ["Criar pagamentos"], "days": 8, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revogar", "votes": {"Revogar": 3}, "neighbor_days": [2, 44, 125], "action": "Revogar", "reason": "SOD-01 impede acumular as duas fun\u00e7\u00f5es. Revise com o gestor qual atribui\u00e7\u00e3o deve permanecer."}, "active": true, "flags": ["SOD-01"], "risk": "Alto", "blocked": true}, {"id": "IG-03", "name": "Eva Melo", "area": "Compras", "grant": "Autorizar repasse", "other": ["Cadastrar fornecedor"], "days": 17, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revogar", "votes": {"Revogar": 3}, "neighbor_days": [2, 44, 125], "action": "Revogar", "reason": "SOD-02 impede acumular as duas fun\u00e7\u00f5es. Revise com o gestor qual atribui\u00e7\u00e3o deve permanecer."}, "active": true, "flags": ["SOD-02"], "risk": "Alto", "blocked": true}, {"id": "IG-04", "name": "Leo Rocha", "area": "Controladoria", "grant": "Ler relat\u00f3rios", "other": [], "days": 102, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Revisar", "votes": {"Revisar": 2, "Revogar": 1}, "neighbor_days": [100, 85, 120], "action": "Revisar", "reason": "\u00daltimo uso h\u00e1 102 dias. Confirme se a atividade \u00e9 sazonal e solicite evid\u00eancia da necessidade atual."}, "active": true, "flags": ["90 dias ou mais sem uso"], "risk": "Moderado", "blocked": false}, {"id": "IG-05", "name": "Iara Silva", "area": "Recep\u00e7\u00e3o", "grant": "Consultar agenda", "other": [], "days": 2, "advice": {"model": "knn-iga-v1", "synthetic": true, "prediction": "Manter", "votes": {"Manter": 3}, "neighbor_days": [1, 9, 20], "action": "Manter", "reason": "Uso h\u00e1 2 dias, conta ativa e nenhum conflito detectado na matriz. Confirme se a fun\u00e7\u00e3o ainda exige a permiss\u00e3o."}, "active": true, "flags": [], "risk": "Baixo", "blocked": false}], "matrix": [["SOD-01", "Criar pagamentos", "Aprovar pagamentos"], ["SOD-02", "Cadastrar fornecedor", "Autorizar repasse"]]}});
+  }
+  const c=p.id?campaigns.find(x=>x.id===p.id):campaigns[0];
+  if(!c)return {campaigns:[]};
+  if(op==='close'){
+   if(c.users.some(u=>stage(u)!=='done'))throw Error('Conclua todas as revisões.');
+   c.finished=now;
+  }else if(op==='analyst'||op==='manager'){
+   const u=c.users.find(x=>x.id===p.item);
+   if(c.finished||!u||stage(u)!==op||!['Revogar','Manter'].includes(p.choice)||(u.blocked&&p.choice==='Manter'))throw Error('Decisão incompatível com a política.');
+   const reason=p.reason.trim();
+   if(reason.length<5||reason.length>300)throw Error('Justifique com 5 a 300 caracteres.');
+   c.events.push({item:p.item,stage:op,choice:p.choice,reason,time:now});
+  }
+  return {...c,campaigns:campaigns.map(({id,name,finished})=>({id,name,closed:!!finished}))};
+ }
+ let pending='';
+ function ask(message){
+  if(online)return confirm(message);
+  if(pending===message){pending='';return true}
+  pending=message;
+  notice.textContent=message+' Repita a ação para confirmar.';
+  notice.scrollIntoView({block:'nearest'});
+  return false;
+ }
+ let data=null,selected=null,busy=false;
+ const ui=$('iga'),notice=$('igNotice');
+ const format=t=>new Date(t).toLocaleString('pt-BR');
+ const add=(parent,tag,text)=>{
+  const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+ };
+ const event=(key,stage)=>data.events.find(e=>e.item===key&&e.stage===stage);
+ const stage=u=>event(u.id,'manager')?'done':event(u.id,'analyst')?'manager':'analyst';
+ const labels={analyst:'Analista',manager:'Gestor',done:'Decidido'};
+ const leave=()=>!$('igReason').value.trim()||ask('Descartar justificativa não registrada?');
+ async function send(op,payload={}){
+  if(busy)return;
+  const warning=safetyWarning(payload.name||'',payload.reason||'');
+  if(warning){notice.textContent=warning;notice.scrollIntoView({block:'nearest'});return}
+  busy=true;ui.inert=true;notice.textContent='Salvando ou consultando a campanha…';
+  try{
+   let next;
+   if(!online)next=simulate(op,payload);
+   else{
+   const res=await fetch('/iga/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-Lab':'review'},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
+   if(!res.ok)throw Error(res.status===409?'A etapa mudou. Clique em Atualizar para rever as decisões.':res.status===400?'Confira os campos e as restrições da política.':'Reabra o iniciador atualizado e tente de novo.');
+   next=await res.json();
+   }
+   pending="";
+   if(next.id!==data?.id)selected=null;
+   data=next;
+   if(op==='create')$('igName').value='';
+   if(op==='manager')selected=data.users.find(u=>stage(u)!=='done')?.id||selected;
+   notice.textContent=data.id?'':'Crie uma campanha para revisar cinco perfis fictícios.';
+   render();
+  }catch(e){
+   notice.textContent=e.name==='Error'?e.message:'Falha na conexão. Confira o histórico antes de repetir.';
+   if(data?.id)$('igSelect').value=data.id;
+   notice.scrollIntoView({block:'nearest'});
+  }finally{busy=false;ui.inert=false}
+ }
+ function metrics(){
+  const final=data.events.filter(e=>e.stage==='manager');
+  const waits=final.map(e=>Date.parse(e.time)-Date.parse(event(e.item,'analyst').time)).filter(n=>n>=0);
+  const eligible=data.users.filter(u=>!u.blocked&&['Manter','Revogar'].includes(u.advice?.action)&&event(u.id,'manager'));
+  const aligned=eligible.filter(u=>event(u.id,'manager').choice===u.advice.action).length;
+  return {
+   reviewed:data.events.filter(e=>e.stage==='analyst').length,
+   pending:data.users.length-final.length,
+   meanWaitSeconds:waits.length?Math.round(waits.reduce((a,b)=>a+b,0)/waits.length):null,
+   aligned,comparable:eligible.length
+  };
+ }
+ const docs=[{"code": "IAM-01", "title": "Segrega\u00e7\u00e3o de fun\u00e7\u00f5es", "body": "\u00c9 proibido acumular as fun\u00e7\u00f5es de criar pagamentos e aprovar pagamentos. Encaminhe o conflito ao respons\u00e1vel financeiro antes de qualquer altera\u00e7\u00e3o.", "terms": "pagamento pagamentos financeiro sod01", "step": "Registre as duas permiss\u00f5es conflitantes no parecer."}, {"code": "IAM-02", "title": "Fim de v\u00ednculo", "body": "Em caso de desligamento com acesso ativo, encaminhe a revoga\u00e7\u00e3o imediata \u00e0 equipe de IAM e solicite evid\u00eancia da remo\u00e7\u00e3o.", "terms": "desligamento desligado desligada demissao demitido offboarding desvinculado", "step": "Vincule a evid\u00eancia de remo\u00e7\u00e3o ao chamado de desligamento."}, {"code": "IAM-03", "title": "Recertifica\u00e7\u00e3o", "body": "Ap\u00f3s 90 dias sem uso, solicite ao gestor a revis\u00e3o da necessidade do acesso. Inatividade isolada n\u00e3o autoriza revoga\u00e7\u00e3o autom\u00e1tica.", "terms": "inativo inativa inatividade ocioso ociosidade recertificacao revisao sem_uso", "step": "Pe\u00e7a ao gestor que informe se a atividade \u00e9 sazonal."}, {"code": "IAM-04", "title": "Admiss\u00e3o", "body": "Na admiss\u00e3o, confirme a fun\u00e7\u00e3o, a necessidade do perfil e a aprova\u00e7\u00e3o formal do gestor. Conceda apenas o m\u00ednimo necess\u00e1rio ap\u00f3s valida\u00e7\u00e3o.", "terms": "admissao onboarding contratado contratacao ingresso", "step": "Documente a aprova\u00e7\u00e3o antes do provisionamento."}, {"code": "IAM-05", "title": "Triagem", "body": "Para solicita\u00e7\u00e3o incompleta, pe\u00e7a sistema, perfil e justificativa. Mantenha o chamado pendente at\u00e9 receber os dados necess\u00e1rios.", "terms": "incompleto incompleta faltam pendente", "step": "Devolva a solicita\u00e7\u00e3o \u00e0 origem para complementa\u00e7\u00e3o."}, {"code": "IAM-06", "title": "Fornecedores", "body": "Cadastrar fornecedor e autorizar repasse s\u00e3o fun\u00e7\u00f5es incompat\u00edveis. Separe as atribui\u00e7\u00f5es e pe\u00e7a valida\u00e7\u00e3o \u00e0 \u00e1rea de compras.", "terms": "fornecedor fornecedores repasse repasses compras sod02", "step": "Documente quem cadastra e quem autoriza o pagamento."}, {"code": "IAM-07", "title": "Conta desabilitada", "body": "Uma conta desabilitada n\u00e3o pode manter o acesso nesta campanha. Confirme o motivo da suspens\u00e3o antes de encaminhar a remo\u00e7\u00e3o.", "terms": "desabilitada desabilitado suspensa suspenso suspensao bloqueada", "step": "Verifique se h\u00e1 desligamento confirmado ou suspens\u00e3o tempor\u00e1ria."}, {"code": "IAM-08", "title": "Menor privil\u00e9gio", "body": "Uso recente n\u00e3o comprova necessidade de acesso. Confirme a fun\u00e7\u00e3o atual e registre a justificativa do gestor antes de manter o perfil.", "terms": "privilegio privilegios minimo recente recentes necessidade", "step": "Registre a rela\u00e7\u00e3o entre a fun\u00e7\u00e3o e o perfil solicitado."}];
+ let currentDoc,caseDoc,revision=0;
+ function casePolicy(u){
+  const code=!u.active?'07':u.flags.includes('SOD-01')?'01':u.flags.includes('SOD-02')?'06':u.days>=90?'03':'08';
+  return docs.find(d=>d.code==='IAM-'+code);
+ }
+ function lookup(q){
+  const clean=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/sem (?:uso|utilizacao|acesso)|nao (?:usa|utiliza)/g,'sem_uso').replace(/sod[- ]?0/g,'sod0');
+  const id=clean.match(/\biam[- ]?0[1-8]\b/g);
+  if(id)return id.length===1?docs.find(d=>d.code.endsWith(id[0].slice(-2))):null;
+  const terms=new Set(clean.split(/[^a-z0-9_]+/));
+  const ranked=docs.map(doc=>({doc,score:doc.terms.split(' ').filter(t=>terms.has(t)).length}))
+    .sort((a,b)=>b.score-a.score);
+  return ranked[0].score>ranked[1].score?ranked[0].doc:null;
+ }
+ function displayDoc(doc){
+  revision++;currentDoc=doc;
+  $('policyTitle').textContent=doc?doc.code+' · '+doc.title:'Consulta sem fonte única';
+  $('policyBody').textContent=doc?doc.body:'Especifique um tema, como pagamentos, desligamento ou inatividade.';
+  $('policyStatus').textContent=doc?doc===caseDoc?'Fonte do caso selecionado':'Consulta independente · A recomendação do caso permanece igual.':'';
+  $('policyGenerate').hidden=!online||!doc;
+  $('policyGenerate').disabled=false;
+  $('policyMode').textContent=online?'Busca local por termos. O modelo recebe apenas trechos da política selecionada.':'Consulta por termos, sem geração. Para usar o modelo local, abra o laboratório pelo iniciador Python.';
+ }
+ $('policyForm').onsubmit=e=>{e.preventDefault();const q=$('policyQuery').value,warning=safetyWarning(q);displayDoc(warning?null:lookup(q));if(warning)$('policyStatus').textContent=warning};
+ $('policyReset').onclick=()=>{$('policyQuery').value='';displayDoc(caseDoc)};
+ $('policyGenerate').onclick=async()=>{
+  const doc=currentDoc,seq=revision;
+  $('policyGenerate').disabled=true;
+  $('policyStatus').textContent='Gerando orientação com o modelo local…';
+  try{
+   const res=await fetch('/policy/'+doc.code,{method:'POST',headers:{'X-Lab':'review'},signal:AbortSignal.timeout(70000)});
+   if(!res.ok)throw Error();
+   const result=await res.json();
+   if(result.code!==doc.code)throw Error();
+   if(seq===revision)$('policyStatus').textContent='Modelo local · '+doc.code+' — '+result.answer;
+  }catch{
+   if(seq===revision)$('policyStatus').textContent='Geração indisponível. Consulte o texto da política acima.';
+  }finally{if(seq===revision)$('policyGenerate').disabled=false}
+ };
+ function showAdvice(u){
+  caseDoc=casePolicy(u);$('policyQuery').value='';displayDoc(caseDoc);
+  const panel=$('igAdvice'),a=u.advice;
+  panel.replaceChildren();
+  if(!a){panel.textContent='Campanha anterior à assistência por IA. Crie uma nova campanha para testar.';return}
+  add(panel,'span','IA local · Apoio à decisão').className='tag';
+  add(panel,'h3',a.action==='Revisar'?'Solicitar confirmação do gestor':a.action+' acesso');
+  add(panel,'p',a.reason);
+  const detail=add(panel,'details','');
+  add(detail,'summary','Como a sugestão foi calculada');
+  add(detail,'p','O modelo k-NN compara o estado da conta, conflitos de funções e dias sem uso com exemplos fictícios. Votos dos três mais próximos: '+Object.entries(a.votes).map(([k,v])=>k+' ('+v+')').join(', ')+'.');
+  add(detail,'small','Previsão: '+a.prediction+'. A política prevalece sobre o modelo. A decisão e a justificativa são humanas.');
+ }
+ function render(){
+  $('igBody').hidden=$('igSelect').hidden=!data.id;
+  if(!data.id)return;
+  const users=data.users;
+  selected=selected||users.find(u=>stage(u)!=='done')?.id||users[0].id;
+  $('igSelect').replaceChildren(...data.campaigns.map(c=>new Option('#'+c.id+' · '+c.name+(c.closed?' · Encerrada':''),c.id)));
+  $('igSelect').value=data.id;
+  const done=users.filter(u=>stage(u)==='done').length;
+  const stats=$('igStats');stats.replaceChildren();
+  for(const [label,value] of [['Acessos',users.length],['Conflitos SoD',users.filter(u=>u.flags.some(f=>f.startsWith('SOD-'))).length],['Aguardando gestor',users.filter(u=>stage(u)==='manager').length],['Decisões finais',done+'/'+users.length]]){
+   add(add(stats,'div',label),'strong',value);
+  }
+  $('igStage').textContent=data.finished?'Campanha encerrada':done===users.length?'Pronta para encerramento':'Em andamento';
+  $('igDate').textContent='Início '+format(data.started)+(data.finished?' · Fim '+format(data.finished):'');
+  $('igProgress').max=users.length;$('igProgress').value=done;
+  $('igClose').disabled=!!data.finished||done!==users.length;
+  $('igMatrix').replaceChildren();
+  for(const pair of data.matrix)add($('igMatrix'),'div',pair[0]+' · '+pair[1]+' × '+pair[2]);
+  $('igList').replaceChildren();
+  for(const u of users){
+   const btn=add($('igList'),'button',u.name+' · '+u.area);
+   btn.setAttribute('aria-pressed',String(selected===u.id));
+   add(btn,'small',u.risk+' · '+(stage(u)==='done'?'✓ '+event(u.id,'manager').choice:'Pendente · '+labels[stage(u)]));
+   btn.onclick=()=>{if(selected!==u.id&&leave()){selected=u.id;render()}};
+  }
+  const u=users.find(item=>item.id===selected),role=stage(u);
+  $('igRole').textContent=labels[role];$('igPerson').textContent=u.name+' · '+u.id;
+  const ev=$('igEvidence');ev.replaceChildren();
+  add(ev,'strong','Acesso em revisão: '+u.grant);
+  add(ev,'p',(u.active?'Conta habilitada':'Conta desabilitada')+' · Último uso há '+u.days+' dias');
+  if(u.other.length)add(ev,'p','Outro acesso ativo: '+u.other.join(', '));
+  const box=add(ev,'div',u.risk+' · '+(u.flags.join(' · ')||'Sem alerta nas regras avaliadas'));
+  box.className='note'+(u.blocked?' warn':'');
+  add(box,'p',u.blocked?'Manutenção bloqueada pela política da campanha.':u.days>=90?'Confirme com o gestor se o acesso ainda é necessário.':'Verifique a necessidade do perfil para a função.');
+  showAdvice(u);
+  const m=metrics(),container=$('igMetrics');
+  container.replaceChildren();
+  const seconds=m.meanWaitSeconds;
+  const elapsed=seconds===null?'—':seconds<60?seconds+' s':Math.floor(seconds/60)+' min '+seconds%60+' s';
+  for(const [name,value] of [['Pareceres registrados',m.reviewed],['Sem decisão final',m.pending],['Espera média',elapsed],['Concordância com IA',m.comparable?m.aligned+' de '+m.comparable:'—']])
+   add(add(container,'div',name),'strong',value);
+  $('igPrior').replaceChildren();
+  for(const step of ['analyst','manager']){
+   const e=event(u.id,step);
+   if(e)add($('igPrior'),'p',labels[step]+' · '+e.choice+' — '+e.reason);
+  }
+  $('igForm').hidden=role==='done'||!!data.finished;
+  $('igChoice').replaceChildren(new Option('Selecione…',''),new Option('Revogar','Revogar'));
+  if(!u.blocked)$('igChoice').add(new Option('Manter','Manter'));
+  $('igReason').value='';
+  $('igSubmit').textContent=role==='analyst'?'Registrar parecer':'Confirmar decisão do gestor';
+  $('igInfo').textContent=role==='done'?'Decisão registrada para simulação. Nenhuma ação executada.':role==='manager'?'O gestor pode confirmar ou alterar a proposta dentro da política.':'O parecer seguirá para revisão do gestor.';
+  $('igEvents').replaceChildren();
+  for(const e of [...data.events].reverse()){
+   const item=add($('igEvents'),'article','');
+   add(item,'strong',e.item+' · '+labels[e.stage]+' · '+e.choice);
+   add(item,'small',' · '+format(e.time));add(item,'p',e.reason);
+  }
+ }
+ $('enterIGA').hidden=false;
+ if(location.hash==='#iga')send('state').then(()=>{$('demo').hidden=true;ui.hidden=false});
+ $('enterIGA').onclick=()=>{$('demo').hidden=true;ui.hidden=false;send('state')};
+ $('igBack').onclick=()=>{if(leave()){$('igReason').value='';ui.hidden=true;$('demo').hidden=false}};
+ $('igNew').onsubmit=e=>{e.preventDefault();if(leave())send('create',{name:$('igName').value})};
+ $('igSelect').onchange=e=>{if(leave())send('state',{id:Number(e.target.value)});else e.target.value=data.id};
+ $('igUpdate').onclick=()=>{if(leave())send('state',data?.id?{id:data.id}:{})};
+ $('igForm').onsubmit=e=>{
+  e.preventDefault();
+  const role=stage(data.users.find(u=>u.id===selected));
+  if(role==='done')return;
+  send(role,{id:data.id,item:selected,reason:$('igReason').value,choice:$('igChoice').value});
+ };
+ $('igClose').onclick=()=>{if(ask('Encerrar a campanha e manter o histórico em modo de leitura?'))send('close',{id:data.id})};
+ $('igExport').onclick=()=>{
+  const {campaigns,...report}=data;
+  report.metrics=metrics();
+  report.referencePolicies=report.users.map(u=>({item:u.id,referenceAtExport:casePolicy(u).code}));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  a.download='IdentityOps-IGA-'+data.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ };
+})();
+
+(()=>{
+ const plans=[{"kind": "Joiner", "label": "Admiss\u00e3o", "name": "Caio Melo", "ticket": "REQ-0107", "origin": "Sem v\u00ednculo", "destination": "Recep\u00e7\u00e3o", "before": [], "after": ["Agenda cl\u00ednica"], "currentAccount": "Inexistente", "targetAccount": "Ativa", "grant": ["Agenda cl\u00ednica"], "remove": [], "keep": [], "conflicts": [], "category": "Concess\u00e3o", "agent": {"risk": "Rotina", "owner": "Gestor da \u00e1rea", "proposal": "Solicitar aprova\u00e7\u00e3o", "expected": "Concess\u00e3o", "source": "IAM-04", "evidence": "Admiss\u00e3o na recep\u00e7\u00e3o. Novo colaborador solicita perfil de agenda cl\u00ednica sem aprova\u00e7\u00e3o formal registrada.", "policy": "Na admiss\u00e3o, confirme a fun\u00e7\u00e3o, a necessidade do perfil e a aprova\u00e7\u00e3o formal do gestor. Conceda apenas o m\u00ednimo necess\u00e1rio ap\u00f3s valida\u00e7\u00e3o.", "version": "IAM-agent-1", "simulation": true}}, {"kind": "Mover", "label": "Mudan\u00e7a de \u00e1rea", "name": "Ana Reis", "ticket": "REQ-0106", "origin": "Atendimento", "destination": "Recep\u00e7\u00e3o", "before": ["Portal interno", "Relat\u00f3rios"], "after": ["Portal interno", "Agenda cl\u00ednica"], "currentAccount": "Ativa", "targetAccount": "Ativa", "grant": ["Agenda cl\u00ednica"], "remove": ["Relat\u00f3rios"], "keep": ["Portal interno"], "conflicts": [], "category": "Revis\u00e3o", "agent": {"risk": "Revisar", "owner": "Gestor da \u00e1rea", "proposal": "Encaminhar para revis\u00e3o", "expected": "Revis\u00e3o", "source": "IAM-03", "evidence": "Perfil de relat\u00f3rios h\u00e1 102 dias sem uso ap\u00f3s troca de setor. Revis\u00e3o pendente.", "policy": "Ap\u00f3s 90 dias sem uso, solicite ao gestor a revis\u00e3o da necessidade do acesso. Inatividade isolada n\u00e3o autoriza revoga\u00e7\u00e3o autom\u00e1tica.", "version": "IAM-agent-1", "simulation": true}}, {"kind": "Leaver", "label": "Desligamento", "name": "Rui Lima", "ticket": "REQ-0105", "origin": "Recep\u00e7\u00e3o", "destination": "V\u00ednculo encerrado", "before": ["Portal interno", "Agenda cl\u00ednica"], "after": [], "currentAccount": "Ativa", "targetAccount": "Desabilitada", "grant": [], "remove": ["Portal interno", "Agenda cl\u00ednica"], "keep": [], "conflicts": [], "category": "Revoga\u00e7\u00e3o", "agent": {"risk": "Cr\u00edtico", "owner": "Equipe IAM \u00b7 Urgente", "proposal": "Recomendar revoga\u00e7\u00e3o", "expected": "Revoga\u00e7\u00e3o", "source": "IAM-02", "evidence": "Desligamento confirmado. Acesso \u00e0 agenda cl\u00ednica ainda ativo.", "policy": "Em caso de desligamento com acesso ativo, encaminhe a revoga\u00e7\u00e3o imediata \u00e0 equipe de IAM e solicite evid\u00eancia da remo\u00e7\u00e3o.", "version": "IAM-agent-1", "simulation": true}}], root=$('jml');
+ let history=[],current=null,busy=false;
+ function add(parent,tag,value){
+  const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;
+ }
+ function offline(op,p){
+  const time=new Date().toISOString();
+  if(op==='start'){
+   const plan=plans.find(x=>x.kind===p.kind);
+   history.unshift({id:crypto.randomUUID(),simulation:true,plan,started:time,decision:null});
+  }
+  if(op==='decide'){
+   const plan=current.plan,ok=p.choice==='Aprovar';
+   if(current.decision||!['Aprovar','Recusar'].includes(p.choice)||(ok&&plan.conflicts.length))throw Error();
+   current.decision={role:'Gestor simulado',time,choice:p.choice,reason:p.reason,account:ok?plan.targetAccount:plan.currentAccount,access:ok?plan.after:plan.before};
+  }
+  return {history,selected:op==='decide'?p.id:history[0]?.id};
+ }
+ async function send(op,p={}){
+  if(busy)return;
+  busy=true;root.inert=true;
+  try{
+   let data;
+   if(online){
+    const res=await fetch('/jml/'+op,{method:'POST',headers:{'X-Lab':'review','Content-Type':'application/json'},body:JSON.stringify(p),signal:AbortSignal.timeout(9000)});
+    if(!res.ok)throw Error(String(res.status));
+    data=await res.json();
+   }else data=offline(op,p);
+   history=data.history;
+   render(data.selected||history[0]?.id);
+  }catch(e){
+   $('jlStatus').textContent=e.message==='409'?'Esta decisão já foi registrada. Volte ao laboratório e reabra o ciclo de vida.':'Não foi possível confirmar a operação. Confira o histórico no iniciador atualizado.';
+  }finally{busy=false;root.inert=false}
+ }
+ const fmt=t=>new Date(t).toLocaleString('pt-BR');
+ function render(id){
+  current=history.find(x=>x.id===id);
+  $('jlStatus').textContent=online?'Histórico local em SQLite · Papéis simulados':'Histórico temporário · Exporte antes de sair da página';
+  $('jlPanel').hidden=$('jlList').hidden=$('jlExport').hidden=!current;
+  if(!current)return;
+  $('jlList').replaceChildren(...history.map(item=>new Option(item.plan.name+' · '+fmt(item.started)+' · '+(item.decision?.choice||'Pendente'),item.id)));
+  $('jlList').value=id;
+  const {plan:p,decision:d}=current;
+  $('jlPerson').textContent=p.name+' · '+p.label;
+  $('jlState').textContent=d?(d.choice==='Aprovar'?'Aprovado na simulação':'Recusado'):'Aguardando gestor';
+  $('jlTransition').textContent='Proposta: '+p.origin+' → '+p.destination+' · Conta: '+p.currentAccount+' → '+p.targetAccount;
+  $('jlDelta').replaceChildren();
+  for(const [title,list] of [['Conceder',p.grant],['Manter',p.keep],['Remover',p.remove]]){
+   const cell=add($('jlDelta'),'div','');add(cell,'strong',title);add(cell,'span',list.join(', ')||'Nenhum');
+  }
+  $('jlAgent').replaceChildren();
+  add($('jlAgent'),'strong','Agente IAM · '+p.category+' · '+p.agent.risk);
+  add($('jlAgent'),'p',p.agent.evidence+' '+p.agent.proposal+' · '+p.agent.owner);
+  add($('jlAgent'),'small',p.agent.source+' · '+p.agent.policy);
+  add($('jlAgent'),'small',p.conflicts.length?'Conflito: '+p.conflicts.join(', '):'Sem conflito na matriz SoD simulada.');
+  if(p.kind==='Mover')add($('jlAgent'),'small','A mudança de área motiva a troca de perfil. Inatividade isolada não remove permissões.');
+  $('jlForm').hidden=!!d;$('jlForm').reset();$('jlChoice').options[1].disabled=!!p.conflicts.length;
+  $('jlAudit').replaceChildren();$('jlResult').replaceChildren();
+  add($('jlAudit'),'p',fmt(current.started)+' · '+p.ticket+' · Plano gerado pelo agente · '+p.agent.source);
+  if(d){
+   add($('jlResult'),'strong','Resultado simulado · Conta: '+d.account+' · Acessos: '+(d.access.join(', ')||'Nenhum'));
+   if(p.kind==='Leaver'&&d.choice==='Recusar')add($('jlResult'),'p','Risco crítico pendente. Encaminhe a exceção para revisão urgente.');
+   add($('jlAudit'),'p',fmt(d.time)+' · '+d.role+' · '+d.choice+' — '+d.reason);
+  }
+ }
+ for(const plan of plans){
+  const button=add($('jlPaths'),'button',plan.label);
+  add(button,'small',plan.kind+' · '+plan.name);
+  button.onclick=()=>send('start',{kind:plan.kind});
+ }
+ $('jlForm').onsubmit=e=>{
+  e.preventDefault();
+  const reason=$('jlReason').value.trim();
+  const warning=safetyWarning(reason);
+  if(warning){$('jlStatus').textContent=warning;return}
+  if(reason.length<5){$('jlStatus').textContent='Justifique com pelo menos cinco caracteres.';return}
+  send('decide',{id:current.id,choice:$('jlChoice').value,reason});
+ };
+ $('jlList').onchange=e=>render(e.target.value);
+ $('jlExport').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
+  a.download='IdentityOps-JML-'+current.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ };
+ $('jlBack').onclick=()=>{root.hidden=true;$('demo').hidden=false};
+ $('enterJML').onclick=()=>{$('demo').hidden=true;root.hidden=false;send('state')};
+ if(location.hash==='#jml')$('enterJML').click();
+})();
+
+if(online)sync('state');else render()
+</script></html>

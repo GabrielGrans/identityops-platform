@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Lia Alves",
+    "team": "Financeiro",
+    "current": "Criar pagamentos",
+    "target": "Aprovar pagamentos",
+    "text": "Solicito incluir a nova analista no grupo de aprovação de pagamentos.",
+    "id": "REQ-0104"
+  },
+  {
+    "name": "Rui Lima",
+    "team": "Recepção",
+    "current": "Agenda clínica",
+    "target": "Agenda clínica",
+    "text": "Revogar acesso ao sistema de agenda após desligamento.",
+    "inactive": true,
+    "id": "REQ-0105"
+  },
+  {
+    "name": "Ana Reis",
+    "team": "Atendimento",
+    "current": "Relatórios",
+    "target": "Relatórios",
+    "text": "Revisar permissões após mudança de setor.",
+    "days": 102,
+    "id": "REQ-0106"
+  },
+  {
+    "name": "Caio Melo",
+    "team": "Recepção",
+    "current": "Nenhum",
+    "target": "Agenda clínica",
+    "text": "Liberar acesso inicial para novo colaborador da recepção.",
+    "id": "REQ-0107"
+  },
+  {
+    "name": "Bia Nunes",
+    "team": "Cadastro",
+    "current": "Cadastro",
+    "target": "Não informado",
+    "text": "Preciso de ajuda com meu sistema.",
+    "id": "REQ-0108"
+  }
+]

@@ -1,0 +1,67 @@
+<main id="iga" hidden>
+<style>
+#iga{overflow-wrap:anywhere}#iga header{margin-bottom:18px}#iga select{max-width:100%}
+#iga .tools input{flex:1;min-width:160px;margin:0}
+#igList button{width:100%;text-align:left;margin:4px 0}
+#igList small{display:block;margin-top:4px}
+#iga progress{width:100%;accent-color:#e45d51;height:9px}
+#iga .tag{font-size:12px;color:#f46857;letter-spacing:1px;font-weight:600;text-transform:uppercase}
+#igEvents article{padding:12px 0;border-top:1px solid #32353b}
+#igEvents p{margin-bottom:0}
+#iga [hidden]{display:none}
+#igMatrix div{padding:9px 0;border-bottom:1px solid #32353b}
+#igNotice{color:#ffcc8f}
+#igAdvice{background:#131519;margin:12px 0;border-left:3px solid #e45d51}
+#igAdvice h3{margin:5px 0}#igAdvice p{margin-bottom:6px}
+#igMetrics>div{background:#131519}
+</style>
+<header><b><em>◈</em> IdentityOps / Governança</b><button id="igBack">Voltar ao laboratório</button></header>
+<div class="tag">IGA · Simulação de papéis</div>
+<h1>Recertificação de acessos</h1>
+<p>Identidades fictícias · Parecer do analista e decisão do gestor · Nenhuma escrita no Entra ID</p>
+<section>
+<form id="igNew" class="tools"><input id="igName" aria-label="Nome da nova campanha" required minlength="3" maxlength="70" placeholder="Ex.: Revisão trimestral de acessos"><button class="primary">Criar campanha</button></form>
+<p id="igNotice" role="status"></p>
+<div class="row"><select id="igSelect" aria-label="Campanha selecionada" hidden></select><button id="igUpdate">Atualizar</button></div>
+</section>
+<div id="igBody" hidden>
+<div id="igStats" class="stats"></div>
+<div class="row"><strong id="igStage"></strong><small id="igDate"></small></div>
+<progress id="igProgress" aria-label="Revisão do gestor"></progress>
+<div class="grid">
+<section><h2>Acessos em revisão</h2><div id="igList"></div>
+<details open><summary>Matriz de segregação de funções</summary><div id="igMatrix"></div>
+<small>Cada par é incompatível. O controle impede manter o acesso em revisão.</small></details>
+</section>
+<section><div class="row"><h2 id="igPerson"></h2><span class="tag" id="igRole"></span></div>
+<div id="igEvidence"></div>
+<section id="igAdvice" aria-label="Recomendação assistida"></section>
+<section style="margin-bottom:14px">
+<div class="tag">Políticas IAM · Laboratório</div>
+<h3 style="margin:6px 0" id="policyTitle"></h3>
+<p id="policyBody"></p>
+<form id="policyForm">
+<label for="policyQuery">Consultar outra política</label>
+<input id="policyQuery" autocomplete="off" maxlength="200" required placeholder="Ex.: E se o acesso estiver sem uso há 102 dias?">
+<div class="tools"><button>Consultar</button><button type="button" id="policyReset">Voltar ao caso</button></div>
+</form>
+<p id="policyStatus" role="status" style="margin-top:12px"></p>
+<button id="policyGenerate" type="button">Gerar orientação local</button>
+<small id="policyMode" style="display:block;margin-top:8px"></small>
+</section>
+<div id="igPrior"></div>
+<form id="igForm">
+<label for="igChoice">Proposta</label>
+<select id="igChoice" required></select>
+<textarea id="igReason" rows="3" aria-label="Justificativa" required minlength="5" maxlength="300" placeholder="Justifique a decisão com base nas evidências. Use apenas informações fictícias."></textarea>
+<button class="primary" id="igSubmit"></button></form>
+<p id="igInfo"></p>
+</section>
+</div>
+<section><h2>Produtividade da revisão</h2>
+<div class="stats" id="igMetrics"></div>
+<small>Tempo corrido entre parecer e decisão, incluindo espera. Concordância considera apenas decisões livres com sugestão de manter ou revogar. Não mede acurácia nem economia de tempo.</small></section>
+<section><div class="row"><h2>Histórico de decisões</h2><div class="tools"><button id="igExport">Exportar evidências · JSON</button><button id="igClose">Encerrar campanha</button></div></div>
+<p>Os papéis são simulados na mesma sessão. As decisões não modificam o diretório.</p>
+<div id="igEvents"></div></section>
+</div></main>
