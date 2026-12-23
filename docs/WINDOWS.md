@@ -1,6 +1,6 @@
 # Instalar IdentityOps no Windows
 
-[English](#english) · [Baixar o instalador](https://github.com/GabrielGrans/identityops-platform/releases/tag/v2.0.0-beta.2)
+[English](#english) · [Baixar o instalador](https://github.com/GabrielGrans/identityops-platform/releases/tag/v2.0.0-beta.3)
 
 O instalador Windows x64 inclui a interface. A API e o PostgreSQL rodam em separado. Para a primeira instalação, use o código-fonte da mesma versão, Docker Desktop em execução e Python 3.12. Extraia o código-fonte do ZIP da release e abra o PowerShell na pasta que contém `backend`.
 

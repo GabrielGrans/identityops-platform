@@ -28,13 +28,13 @@ O detector k-NN de demonstração compara falhas de login, acessos fora do turno
 
 [Guia do laboratório e testes](lab/README.md)
 
-[![Windows beta](https://img.shields.io/badge/Windows-v2.0.0--beta.2-b42318)](https://github.com/GabrielGrans/identityops-platform/releases/tag/v2.0.0-beta.2)
+[![Windows beta](https://img.shields.io/badge/Windows-v2.0.0--beta.3-b42318)](https://github.com/GabrielGrans/identityops-platform/releases/tag/v2.0.0-beta.3)
 [![CI](https://github.com/GabrielGrans/identityops-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GabrielGrans/identityops-platform/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-FastAPI-blue)
 ![React](https://img.shields.io/badge/React-TypeScript-3178C6)
 ![IAM](https://img.shields.io/badge/IAM-Microsoft%20Entra%20ID-0078D4)
 
-[Baixar instalador Windows](https://github.com/GabrielGrans/identityops-platform/releases/tag/v2.0.0-beta.2) · [Instalação Windows](docs/WINDOWS.md) · [English](#english) · [Changelog](CHANGELOG.md)
+[Baixar instalador Windows](https://github.com/GabrielGrans/identityops-platform/releases/tag/v2.0.0-beta.3) · [Instalação Windows](docs/WINDOWS.md) · [English](#english) · [Changelog](CHANGELOG.md)
 
 ## Português
 

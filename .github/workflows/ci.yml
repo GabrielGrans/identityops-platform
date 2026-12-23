@@ -73,7 +73,7 @@ jobs:
       - run: npm run desktop:build -- --ci
       - uses: actions/upload-artifact@v4
         with:
-          name: identityops-2.0.0-beta.2-windows-nsis
+          name: identityops-2.0.0-beta.3-windows-nsis
           path: frontend/src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
 
@@ -112,13 +112,13 @@ jobs:
       - name: Package release
         run: |
           mkdir release
-          docker save identityops-api:2.0.0-beta.2 identityops-web:2.0.0-beta.2 postgres:17 | gzip > release/identityops-images.tar.gz
+          docker save identityops-api:2.0.0-beta.3 identityops-web:2.0.0-beta.3 postgres:17 | gzip > release/identityops-images.tar.gz
           cp infrastructure/docker/compose.release.yml docs/RELEASE.md docs/IAM.md docs/ENTRA_ID.md docs/ENTRA_AUTOMATION.md docs/UNIFIED_ENTRA_DIRECTORY.md docs/IAM_OPERATIONS.md docs/CERTIFICATION.md docs/DASHBOARD.md .env.example LICENSE release/
           cd release
           sha256sum identityops-images.tar.gz > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: identityops-2.0.0-beta.2
+          name: identityops-2.0.0-beta.3
           path: release/
           include-hidden-files: true
       - name: Stop smoke stack
@@ -134,11 +134,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: identityops-2.0.0-beta.2
+          name: identityops-2.0.0-beta.3
           path: release
       - uses: actions/download-artifact@v4
         with:
-          name: identityops-2.0.0-beta.2-windows-nsis
+          name: identityops-2.0.0-beta.3-windows-nsis
           path: desktop
       - name: Attach verified packages to the matching draft
         env:
@@ -147,7 +147,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" == v2.0.0-beta.2 ]]
+          [[ "$RELEASE_TAG" == v2.0.0-beta.3 ]]
           tag_sha=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object | select(.type == "tag") | .sha')
           gh api "repos/$GH_REPO/git/tags/$tag_sha" |
             jq -e --arg sha "$GITHUB_SHA" '.object.type == "commit" and .object.sha == $sha'
@@ -163,3 +163,37 @@ jobs:
           sha256sum "$installer" "$filename" | tee SHA256SUMS
           sha256sum -c SHA256SUMS
           gh release upload "$RELEASE_TAG" "$installer" "$filename" SHA256SUMS
+
+  publish-beta3:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release IdentityOps v2.0.0-beta.3') && github.event.before == '049f156e8bd669d480916ee5967f4ed1c196094c'
+    needs: [backend, frontend, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: identityops-2.0.0-beta.3-windows-nsis
+          path: dist
+      - name: Verify artifacts and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v2.0.0-beta.3
+          test "v$(jq -r .version frontend/src-tauri/tauri.conf.json)" = "$tag"
+          test "v$(jq -r .version frontend/package.json)" = "$tag"
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$GITHUB_SHA"
+          files=(dist/*-setup.exe)
+          test "${#files[@]}" = 1
+          installer=$(basename "${files[0]}")
+          [[ "$installer" == *2.0.0-beta.3*x64* ]]
+          test -s "dist/$installer"
+          file "dist/$installer" | grep -E 'PE32.*Nullsoft Installer'
+          cp frontend/public/IdentityOps-Lab.html dist/
+          (cd dist && sha256sum "$installer" IdentityOps-Lab.html > SHA256SUMS && sha256sum -c SHA256SUMS)
+          gh release create "$tag" "dist/$installer" dist/IdentityOps-Lab.html dist/SHA256SUMS --target "$GITHUB_SHA" --prerelease --latest=false --title "IdentityOps v2.0.0-beta.3 · IAM Governance Lab" --notes-file docs/BETA3.md

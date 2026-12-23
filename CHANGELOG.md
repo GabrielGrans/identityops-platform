@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [2.0.0-beta.3] - IAM Governance Lab
+
+### Português
+
+- Laboratório de triagem, recertificação, segregação de funções e ciclo de vida de identidades com dados fictícios.
+- Painel de anomalias, métricas de revisão e exportação de evidências em JSON.
+- Consulta de políticas com inferência local opcional. A versão HTML avulsa funciona sem modelo e mantém a sessão em memória.
+
+### English
+
+- Simulated request triage, recertification, segregation of duties and identity lifecycle reviews.
+- Anomaly dashboard, review metrics and JSON evidence exports.
+- Policy lookup with optional local inference. The standalone HTML runs without a model and uses temporary session storage.
+
 ## [2.0.0-beta.2] — IAM and SecOps Monitoring Preview
 
 ### Português
