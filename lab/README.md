@@ -82,3 +82,11 @@ Execute python lab/serve.py na raiz e abra Governança de identidades. A versão
 4. Complete as cinco revisões, encerre a campanha e exporte as evidências em JSON. O histórico fica no SQLite local. Nenhuma decisão altera o Entra ID.
 
 Teste com Chrome e playwright-core instalados usando node lab/iga.test.cjs. O teste usa banco temporário.
+
+## Consulta de políticas na recertificação
+
+Abra o laboratório local com o modelo configurado e entre em Governança de identidades. Crie uma campanha, selecione Leo Rocha e consulte “O que fazer após 102 dias sem uso?”. IAM-03 exige revisão. Clique em Gerar orientação local. Compare com Nina Duarte e IAM-01. Registre um parecer com justificativa própria e confirme a decisão no papel de gestor.
+
+O navegador busca por termos ou código em oito políticas fictícias. Se não houver correspondência ou houver empate, reformule a pergunta. Apenas o código da política vai ao servidor. O Qwen local recebe os trechos aprovados da política e gera uma das duas formulações permitidas por gramática. A saída passa por validação exata. A consulta não altera o parecer. O relatório indica a referência do caso no momento da exportação, não um registro de quais perguntas foram feitas.
+
+Na plataforma web e no arquivo avulso há somente recuperação de texto. Para o teste integrado com inferência real, configure o modelo como descrito acima e execute node lab/iga.test.cjs com TEST_LOCAL_MODEL=1 e playwright-core disponível.

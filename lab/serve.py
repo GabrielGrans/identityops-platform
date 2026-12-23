@@ -6,6 +6,7 @@ import webbrowser
 import rag
 import reviews
 import iga
+import policy
 import directory
 
 busy=threading.Lock()
@@ -58,6 +59,18 @@ class Lab(BaseHTTPRequestHandler):
                 return self.send_error(403)
             except (ValueError,OSError,RuntimeError,directory.subprocess.SubprocessError):
                 return self.send_error(503)
+        if self.path.startswith('/policy/'):
+            code=self.path.split('/')[-1]
+            if self.path!='/policy/'+code or not any(d['code']==code for d in policy.DOCS):
+                return self.send_error(404)
+            if not busy.acquire(False):
+                return self.send_error(409)
+            try:
+                return self.reply(json.dumps(policy.generate(code)).encode(),'application/json')
+            except (ValueError, OSError, rag.subprocess.SubprocessError):
+                return self.send_error(503)
+            finally:
+                busy.release()
         governance = self.path in ('/iga/state','/iga/create','/iga/analyst','/iga/manager','/iga/close')
         if governance or self.path in ('/state','/save','/new'):
             try:

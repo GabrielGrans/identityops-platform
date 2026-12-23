@@ -96,6 +96,19 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 <section><div class="row"><h2 id="igPerson"></h2><span class="tag" id="igRole"></span></div>
 <div id="igEvidence"></div>
 <section id="igAdvice" aria-label="Recomendação assistida"></section>
+<section style="margin-bottom:14px">
+<div class="tag">Políticas IAM · Laboratório</div>
+<h3 style="margin:6px 0" id="policyTitle"></h3>
+<p id="policyBody"></p>
+<form id="policyForm">
+<label for="policyQuery">Consultar outra política</label>
+<input id="policyQuery" autocomplete="off" maxlength="200" required placeholder="Ex.: E se o acesso estiver sem uso há 102 dias?">
+<div class="tools"><button>Consultar</button><button type="button" id="policyReset">Voltar ao caso</button></div>
+</form>
+<p id="policyStatus" role="status" style="margin-top:12px"></p>
+<button id="policyGenerate" type="button">Gerar orientação local</button>
+<small id="policyMode" style="display:block;margin-top:8px"></small>
+</section>
 <div id="igPrior"></div>
 <form id="igForm">
 <label for="igChoice">Proposta</label>
@@ -670,7 +683,49 @@ $('clearChat').onclick=clearChat;
    aligned,comparable:eligible.length
   };
  }
+ const docs=[{"code": "IAM-01", "title": "Segrega\u00e7\u00e3o de fun\u00e7\u00f5es", "body": "\u00c9 proibido acumular as fun\u00e7\u00f5es de criar pagamentos e aprovar pagamentos. Encaminhe o conflito ao respons\u00e1vel financeiro antes de qualquer altera\u00e7\u00e3o.", "terms": "pagamento pagamentos financeiro sod01", "step": "Registre as duas permiss\u00f5es conflitantes no parecer."}, {"code": "IAM-02", "title": "Fim de v\u00ednculo", "body": "Em caso de desligamento com acesso ativo, encaminhe a revoga\u00e7\u00e3o imediata \u00e0 equipe de IAM e solicite evid\u00eancia da remo\u00e7\u00e3o.", "terms": "desligamento desligado desligada demissao demitido offboarding desvinculado", "step": "Vincule a evid\u00eancia de remo\u00e7\u00e3o ao chamado de desligamento."}, {"code": "IAM-03", "title": "Recertifica\u00e7\u00e3o", "body": "Ap\u00f3s 90 dias sem uso, solicite ao gestor a revis\u00e3o da necessidade do acesso. Inatividade isolada n\u00e3o autoriza revoga\u00e7\u00e3o autom\u00e1tica.", "terms": "inativo inativa inatividade ocioso ociosidade recertificacao revisao sem_uso", "step": "Pe\u00e7a ao gestor que informe se a atividade \u00e9 sazonal."}, {"code": "IAM-04", "title": "Admiss\u00e3o", "body": "Na admiss\u00e3o, confirme a fun\u00e7\u00e3o, a necessidade do perfil e a aprova\u00e7\u00e3o formal do gestor. Conceda apenas o m\u00ednimo necess\u00e1rio ap\u00f3s valida\u00e7\u00e3o.", "terms": "admissao onboarding contratado contratacao ingresso", "step": "Documente a aprova\u00e7\u00e3o antes do provisionamento."}, {"code": "IAM-05", "title": "Triagem", "body": "Para solicita\u00e7\u00e3o incompleta, pe\u00e7a sistema, perfil e justificativa. Mantenha o chamado pendente at\u00e9 receber os dados necess\u00e1rios.", "terms": "incompleto incompleta faltam pendente", "step": "Devolva a solicita\u00e7\u00e3o \u00e0 origem para complementa\u00e7\u00e3o."}, {"code": "IAM-06", "title": "Fornecedores", "body": "Cadastrar fornecedor e autorizar repasse s\u00e3o fun\u00e7\u00f5es incompat\u00edveis. Separe as atribui\u00e7\u00f5es e pe\u00e7a valida\u00e7\u00e3o \u00e0 \u00e1rea de compras.", "terms": "fornecedor fornecedores repasse repasses compras sod02", "step": "Documente quem cadastra e quem autoriza o pagamento."}, {"code": "IAM-07", "title": "Conta desabilitada", "body": "Uma conta desabilitada n\u00e3o pode manter o acesso nesta campanha. Confirme o motivo da suspens\u00e3o antes de encaminhar a remo\u00e7\u00e3o.", "terms": "desabilitada desabilitado suspensa suspenso suspensao bloqueada", "step": "Verifique se h\u00e1 desligamento confirmado ou suspens\u00e3o tempor\u00e1ria."}, {"code": "IAM-08", "title": "Menor privil\u00e9gio", "body": "Uso recente n\u00e3o comprova necessidade de acesso. Confirme a fun\u00e7\u00e3o atual e registre a justificativa do gestor antes de manter o perfil.", "terms": "privilegio privilegios minimo recente recentes necessidade", "step": "Registre a rela\u00e7\u00e3o entre a fun\u00e7\u00e3o e o perfil solicitado."}];
+ let currentDoc,caseDoc,revision=0;
+ function casePolicy(u){
+  const code=!u.active?'07':u.flags.includes('SOD-01')?'01':u.flags.includes('SOD-02')?'06':u.days>=90?'03':'08';
+  return docs.find(d=>d.code==='IAM-'+code);
+ }
+ function lookup(q){
+  const clean=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/sem (?:uso|utilizacao|acesso)|nao (?:usa|utiliza)/g,'sem_uso').replace(/sod[- ]?0/g,'sod0');
+  const id=clean.match(/\biam[- ]?0[1-8]\b/g);
+  if(id)return id.length===1?docs.find(d=>d.code.endsWith(id[0].slice(-2))):null;
+  const terms=new Set(clean.split(/[^a-z0-9_]+/));
+  const ranked=docs.map(doc=>({doc,score:doc.terms.split(' ').filter(t=>terms.has(t)).length}))
+    .sort((a,b)=>b.score-a.score);
+  return ranked[0].score>ranked[1].score?ranked[0].doc:null;
+ }
+ function displayDoc(doc){
+  revision++;currentDoc=doc;
+  $('policyTitle').textContent=doc?doc.code+' · '+doc.title:'Consulta sem fonte única';
+  $('policyBody').textContent=doc?doc.body:'Especifique um tema, como pagamentos, desligamento ou inatividade.';
+  $('policyStatus').textContent=doc?doc===caseDoc?'Fonte do caso selecionado':'Consulta independente · A recomendação do caso permanece igual.':'';
+  $('policyGenerate').hidden=!online||!doc;
+  $('policyGenerate').disabled=false;
+  $('policyMode').textContent=online?'Busca local por termos. O modelo recebe apenas trechos da política selecionada.':'Consulta por termos, sem geração. Para usar o modelo local, abra o laboratório pelo iniciador Python.';
+ }
+ $('policyForm').onsubmit=e=>{e.preventDefault();displayDoc(lookup($('policyQuery').value))};
+ $('policyReset').onclick=()=>{$('policyQuery').value='';displayDoc(caseDoc)};
+ $('policyGenerate').onclick=async()=>{
+  const doc=currentDoc,seq=revision;
+  $('policyGenerate').disabled=true;
+  $('policyStatus').textContent='Gerando orientação com o modelo local…';
+  try{
+   const res=await fetch('/policy/'+doc.code,{method:'POST',headers:{'X-Lab':'review'},signal:AbortSignal.timeout(70000)});
+   if(!res.ok)throw Error();
+   const result=await res.json();
+   if(result.code!==doc.code)throw Error();
+   if(seq===revision)$('policyStatus').textContent='Modelo local · '+doc.code+' — '+result.answer;
+  }catch{
+   if(seq===revision)$('policyStatus').textContent='Geração indisponível. Consulte o texto da política acima.';
+  }finally{if(seq===revision)$('policyGenerate').disabled=false}
+ };
  function showAdvice(u){
+  caseDoc=casePolicy(u);$('policyQuery').value='';displayDoc(caseDoc);
   const panel=$('igAdvice'),a=u.advice;
   panel.replaceChildren();
   if(!a){panel.textContent='Campanha anterior à assistência por IA. Crie uma nova campanha para testar.';return}
@@ -742,7 +797,7 @@ $('clearChat').onclick=clearChat;
   }
  }
  $('enterIGA').hidden=false;
- if(!online&&location.hash==='#iga')send('state').then(()=>{$('demo').hidden=true;ui.hidden=false});
+ if(location.hash==='#iga')send('state').then(()=>{$('demo').hidden=true;ui.hidden=false});
  $('enterIGA').onclick=()=>{$('demo').hidden=true;ui.hidden=false;send('state')};
  $('igBack').onclick=()=>{if(leave()){$('igReason').value='';ui.hidden=true;$('demo').hidden=false}};
  $('igNew').onsubmit=e=>{e.preventDefault();if(leave())send('create',{name:$('igName').value})};
@@ -758,6 +813,7 @@ $('clearChat').onclick=clearChat;
  $('igExport').onclick=()=>{
   const {campaigns,...report}=data;
   report.metrics=metrics();
+  report.referencePolicies=report.users.map(u=>({item:u.id,referenceAtExport:casePolicy(u).code}));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   a.download='IdentityOps-IGA-'+data.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);

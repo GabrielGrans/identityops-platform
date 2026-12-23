@@ -36,6 +36,19 @@
 <section><div class="row"><h2 id="igPerson"></h2><span class="tag" id="igRole"></span></div>
 <div id="igEvidence"></div>
 <section id="igAdvice" aria-label="Recomendação assistida"></section>
+<section style="margin-bottom:14px">
+<div class="tag">Políticas IAM · Laboratório</div>
+<h3 style="margin:6px 0" id="policyTitle"></h3>
+<p id="policyBody"></p>
+<form id="policyForm">
+<label for="policyQuery">Consultar outra política</label>
+<input id="policyQuery" autocomplete="off" maxlength="200" required placeholder="Ex.: E se o acesso estiver sem uso há 102 dias?">
+<div class="tools"><button>Consultar</button><button type="button" id="policyReset">Voltar ao caso</button></div>
+</form>
+<p id="policyStatus" role="status" style="margin-top:12px"></p>
+<button id="policyGenerate" type="button">Gerar orientação local</button>
+<small id="policyMode" style="display:block;margin-top:8px"></small>
+</section>
 <div id="igPrior"></div>
 <form id="igForm">
 <label for="igChoice">Proposta</label>

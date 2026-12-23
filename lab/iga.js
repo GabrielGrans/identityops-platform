@@ -81,7 +81,49 @@
    aligned,comparable:eligible.length
   };
  }
+ const docs=__POLICY_DOCS__;
+ let currentDoc,caseDoc,revision=0;
+ function casePolicy(u){
+  const code=!u.active?'07':u.flags.includes('SOD-01')?'01':u.flags.includes('SOD-02')?'06':u.days>=90?'03':'08';
+  return docs.find(d=>d.code==='IAM-'+code);
+ }
+ function lookup(q){
+  const clean=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/sem (?:uso|utilizacao|acesso)|nao (?:usa|utiliza)/g,'sem_uso').replace(/sod[- ]?0/g,'sod0');
+  const id=clean.match(/\biam[- ]?0[1-8]\b/g);
+  if(id)return id.length===1?docs.find(d=>d.code.endsWith(id[0].slice(-2))):null;
+  const terms=new Set(clean.split(/[^a-z0-9_]+/));
+  const ranked=docs.map(doc=>({doc,score:doc.terms.split(' ').filter(t=>terms.has(t)).length}))
+    .sort((a,b)=>b.score-a.score);
+  return ranked[0].score>ranked[1].score?ranked[0].doc:null;
+ }
+ function displayDoc(doc){
+  revision++;currentDoc=doc;
+  $('policyTitle').textContent=doc?doc.code+' · '+doc.title:'Consulta sem fonte única';
+  $('policyBody').textContent=doc?doc.body:'Especifique um tema, como pagamentos, desligamento ou inatividade.';
+  $('policyStatus').textContent=doc?doc===caseDoc?'Fonte do caso selecionado':'Consulta independente · A recomendação do caso permanece igual.':'';
+  $('policyGenerate').hidden=!online||!doc;
+  $('policyGenerate').disabled=false;
+  $('policyMode').textContent=online?'Busca local por termos. O modelo recebe apenas trechos da política selecionada.':'Consulta por termos, sem geração. Para usar o modelo local, abra o laboratório pelo iniciador Python.';
+ }
+ $('policyForm').onsubmit=e=>{e.preventDefault();displayDoc(lookup($('policyQuery').value))};
+ $('policyReset').onclick=()=>{$('policyQuery').value='';displayDoc(caseDoc)};
+ $('policyGenerate').onclick=async()=>{
+  const doc=currentDoc,seq=revision;
+  $('policyGenerate').disabled=true;
+  $('policyStatus').textContent='Gerando orientação com o modelo local…';
+  try{
+   const res=await fetch('/policy/'+doc.code,{method:'POST',headers:{'X-Lab':'review'},signal:AbortSignal.timeout(70000)});
+   if(!res.ok)throw Error();
+   const result=await res.json();
+   if(result.code!==doc.code)throw Error();
+   if(seq===revision)$('policyStatus').textContent='Modelo local · '+doc.code+' — '+result.answer;
+  }catch{
+   if(seq===revision)$('policyStatus').textContent='Geração indisponível. Consulte o texto da política acima.';
+  }finally{if(seq===revision)$('policyGenerate').disabled=false}
+ };
  function showAdvice(u){
+  caseDoc=casePolicy(u);$('policyQuery').value='';displayDoc(caseDoc);
   const panel=$('igAdvice'),a=u.advice;
   panel.replaceChildren();
   if(!a){panel.textContent='Campanha anterior à assistência por IA. Crie uma nova campanha para testar.';return}
@@ -153,7 +195,7 @@
   }
  }
  $('enterIGA').hidden=false;
- if(!online&&location.hash==='#iga')send('state').then(()=>{$('demo').hidden=true;ui.hidden=false});
+ if(location.hash==='#iga')send('state').then(()=>{$('demo').hidden=true;ui.hidden=false});
  $('enterIGA').onclick=()=>{$('demo').hidden=true;ui.hidden=false;send('state')};
  $('igBack').onclick=()=>{if(leave()){$('igReason').value='';ui.hidden=true;$('demo').hidden=false}};
  $('igNew').onsubmit=e=>{e.preventDefault();if(leave())send('create',{name:$('igName').value})};
@@ -169,6 +211,7 @@
  $('igExport').onclick=()=>{
   const {campaigns,...report}=data;
   report.metrics=metrics();
+  report.referencePolicies=report.users.map(u=>({item:u.id,referenceAtExport:casePolicy(u).code}));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   a.download='IdentityOps-IGA-'+data.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
