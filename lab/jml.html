@@ -1,0 +1,34 @@
+<main id="jml" hidden>
+<style>
+#jml [hidden]{display:none}
+#jml{overflow-wrap:anywhere}
+#jml .paths,#jml .delta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+#jml .paths button,#jml .delta div{text-align:left;padding:15px}
+#jml small{display:block;margin:5px 0}
+#jml .delta div{background:#101419;border:1px solid #32353b;border-radius:10px}
+#jml .delta strong{display:block;margin-bottom:6px}
+#jml select{max-width:100%}
+#jml #jlStatus{color:#ffc47e}
+@media(max-width:650px){#jml .paths,#jml .delta{grid-template-columns:1fr;gap:6px}}
+</style>
+<header><b><em>◈</em> IdentityOps / JML</b><button id="jlBack">Voltar ao laboratório</button></header>
+<h1>Ciclo de vida de identidades</h1>
+<p>Escolha um cenário para iniciar uma simulação independente. Os perfis são fictícios e nenhuma mudança é enviada ao Entra ID.</p>
+<div class="paths" id="jlPaths"></div>
+<div class="row"><select id="jlList" aria-label="Simulações anteriores" hidden></select><button id="jlExport" hidden>Exportar evidências JSON</button></div>
+<p id="jlStatus" role="status"></p>
+<section id="jlPanel" hidden>
+<div class="row"><h2 id="jlPerson"></h2><em id="jlState"></em></div>
+<p id="jlTransition"></p>
+<div class="delta" id="jlDelta"></div>
+<div class="note" id="jlAgent"></div>
+<form id="jlForm">
+<label for="jlChoice">Decisão do gestor simulado</label>
+<select id="jlChoice" required><option value="">Selecione</option><option>Aprovar</option><option>Recusar</option></select>
+<textarea id="jlReason" placeholder="Justifique a decisão com base nos acessos e na política." aria-label="Justificativa do gestor" required minlength="5" maxlength="300"></textarea>
+<button class="primary">Registrar decisão simulada</button>
+</form>
+<div id="jlResult" role="status"></div>
+<h3>Trilha de auditoria</h3><div id="jlAudit"></div>
+</section>
+</main>

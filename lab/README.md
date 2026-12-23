@@ -90,3 +90,15 @@ Abra o laboratório local com o modelo configurado e entre em Governança de ide
 O navegador busca por termos ou código em oito políticas fictícias. Se não houver correspondência ou houver empate, reformule a pergunta. Apenas o código da política vai ao servidor. O Qwen local recebe os trechos aprovados da política e gera uma das duas formulações permitidas por gramática. A saída passa por validação exata. A consulta não altera o parecer. O relatório indica a referência do caso no momento da exportação, não um registro de quais perguntas foram feitas.
 
 Na plataforma web e no arquivo avulso há somente recuperação de texto. Para o teste integrado com inferência real, configure o modelo como descrito acima e execute node lab/iga.test.cjs com TEST_LOCAL_MODEL=1 e playwright-core disponível.
+
+## Ciclo de vida de identidades (JML)
+
+No laboratório, abra **Ciclo de vida · JML**. Cada clique em um cenário cria uma simulação independente, vinculada ao código do chamado fictício. O classificador e as regras do agente fornecem contexto. Os perfis de origem e destino são definidos pelo cenário. Os acessos exibidos não dependem da decisão registrada na fila de triagem.
+
+1. Admissão de Caio — confira o acesso à agenda clínica e a necessidade de aprovação.
+2. Mudança de Ana — confira a troca de Relatórios por Agenda clínica, mantendo Portal interno. A mudança de área justifica a proposta, não a inatividade isolada.
+3. Desligamento de Rui — aprove para simular a desabilitação e a remoção de acessos. Em outra simulação, recuse e observe o alerta de risco pendente.
+
+O gestor é um papel simulado. A decisão precisa de justificativa e não pode ser sobrescrita. Exporte o JSON da simulação selecionada. O iniciador Python mantém o histórico em SQLite. O modo web mantém os dados apenas durante a sessão do laboratório. Nenhum conector externo é chamado por esse módulo.
+
+Testes com python -m unittest discover -s lab e node lab/jml.test.cjs (Chrome e playwright-core).

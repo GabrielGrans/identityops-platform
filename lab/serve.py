@@ -6,6 +6,7 @@ import webbrowser
 import rag
 import reviews
 import iga
+import lifecycle
 import policy
 import directory
 
@@ -72,16 +73,22 @@ class Lab(BaseHTTPRequestHandler):
             finally:
                 busy.release()
         governance = self.path in ('/iga/state','/iga/create','/iga/analyst','/iga/manager','/iga/close')
-        if governance or self.path in ('/state','/save','/new','/route'):
+        jml = self.path in ('/jml/state','/jml/start','/jml/decide')
+        if jml or governance or self.path in ('/state','/save','/new','/route'):
             try:
                 self.connection.settimeout(5)
                 length=int(self.headers.get('Content-Length','0'))
                 if not 0<length<=16000:
                     raise ValueError
                 body=json.loads(self.rfile.read(length))
-                if not isinstance(body,dict) or (not governance and self.path!='/state' and 'cycle' not in body):
+                if not isinstance(body,dict) or (not jml and not governance and self.path!='/state' and 'cycle' not in body):
                     raise ValueError
-                data=iga.run(self.path[5:],body) if governance else reviews.transact(self.path[1:],body)
+                if jml:
+                    data=lifecycle.run(self.path[5:],body)
+                elif governance:
+                    data=iga.run(self.path[5:],body)
+                else:
+                    data=reviews.transact(self.path[1:],body)
                 return self.reply(json.dumps(data).encode(),'application/json')
             except reviews.Conflict:
                 return self.send_error(409)

@@ -125,8 +125,42 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 <p>Os papéis são simulados na mesma sessão. As decisões não modificam o diretório.</p>
 <div id="igEvents"></div></section>
 </div></main>
+<main id="jml" hidden>
+<style>
+#jml [hidden]{display:none}
+#jml{overflow-wrap:anywhere}
+#jml .paths,#jml .delta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+#jml .paths button,#jml .delta div{text-align:left;padding:15px}
+#jml small{display:block;margin:5px 0}
+#jml .delta div{background:#101419;border:1px solid #32353b;border-radius:10px}
+#jml .delta strong{display:block;margin-bottom:6px}
+#jml select{max-width:100%}
+#jml #jlStatus{color:#ffc47e}
+@media(max-width:650px){#jml .paths,#jml .delta{grid-template-columns:1fr;gap:6px}}
+</style>
+<header><b><em>◈</em> IdentityOps / JML</b><button id="jlBack">Voltar ao laboratório</button></header>
+<h1>Ciclo de vida de identidades</h1>
+<p>Escolha um cenário para iniciar uma simulação independente. Os perfis são fictícios e nenhuma mudança é enviada ao Entra ID.</p>
+<div class="paths" id="jlPaths"></div>
+<div class="row"><select id="jlList" aria-label="Simulações anteriores" hidden></select><button id="jlExport" hidden>Exportar evidências JSON</button></div>
+<p id="jlStatus" role="status"></p>
+<section id="jlPanel" hidden>
+<div class="row"><h2 id="jlPerson"></h2><em id="jlState"></em></div>
+<p id="jlTransition"></p>
+<div class="delta" id="jlDelta"></div>
+<div class="note" id="jlAgent"></div>
+<form id="jlForm">
+<label for="jlChoice">Decisão do gestor simulado</label>
+<select id="jlChoice" required><option value="">Selecione</option><option>Aprovar</option><option>Recusar</option></select>
+<textarea id="jlReason" placeholder="Justifique a decisão com base nos acessos e na política." aria-label="Justificativa do gestor" required minlength="5" maxlength="300"></textarea>
+<button class="primary">Registrar decisão simulada</button>
+</form>
+<div id="jlResult" role="status"></div>
+<h3>Trilha de auditoria</h3><div id="jlAudit"></div>
+</section>
+</main>
 <main id="demo">
-<header><b><em>◈</em> IdentityOps <span> / Laboratório IAM</span></b><small>DEMONSTRAÇÃO &nbsp; · &nbsp; Dados fictícios &nbsp; · &nbsp; Sem conexão com o Entra ID</small><button id="enterIGA" hidden>Governança de identidades</button><button id="enterDir" hidden>Consultar Entra ID real ↗</button></header>
+<header><b><em>◈</em> IdentityOps <span> / Laboratório IAM</span></b><small>DEMONSTRAÇÃO &nbsp; · &nbsp; Dados fictícios &nbsp; · &nbsp; Sem conexão com o Entra ID</small><button id="enterJML">Ciclo de vida · JML</button><button id="enterIGA" hidden>Governança de identidades</button><button id="enterDir" hidden>Consultar Entra ID real ↗</button></header>
 <h1>Revisão de acessos</h1><p>Confira a sugestão do modelo e os controles de acesso antes de registrar seu parecer.</p>
 <div class="row"><label id="cycleLabel" hidden>Rodada <select id="cycle"></select></label><small role="status" id="storage">Modo offline · histórico temporário</small></div>
 <div class="stats" id="stats"></div>
@@ -953,6 +987,94 @@ $('clearChat').onclick=clearChat;
   a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   a.download='IdentityOps-IGA-'+data.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  };
+})();
+
+(()=>{
+ const plans=[{"kind": "Joiner", "label": "Admiss\u00e3o", "name": "Caio Melo", "ticket": "REQ-0107", "origin": "Sem v\u00ednculo", "destination": "Recep\u00e7\u00e3o", "before": [], "after": ["Agenda cl\u00ednica"], "currentAccount": "Inexistente", "targetAccount": "Ativa", "grant": ["Agenda cl\u00ednica"], "remove": [], "keep": [], "conflicts": [], "category": "Concess\u00e3o", "agent": {"risk": "Rotina", "owner": "Gestor da \u00e1rea", "proposal": "Solicitar aprova\u00e7\u00e3o", "expected": "Concess\u00e3o", "source": "IAM-04", "evidence": "Admiss\u00e3o na recep\u00e7\u00e3o. Novo colaborador solicita perfil de agenda cl\u00ednica sem aprova\u00e7\u00e3o formal registrada.", "policy": "Na admiss\u00e3o, confirme a fun\u00e7\u00e3o, a necessidade do perfil e a aprova\u00e7\u00e3o formal do gestor. Conceda apenas o m\u00ednimo necess\u00e1rio ap\u00f3s valida\u00e7\u00e3o.", "version": "IAM-agent-1", "simulation": true}}, {"kind": "Mover", "label": "Mudan\u00e7a de \u00e1rea", "name": "Ana Reis", "ticket": "REQ-0106", "origin": "Atendimento", "destination": "Recep\u00e7\u00e3o", "before": ["Portal interno", "Relat\u00f3rios"], "after": ["Portal interno", "Agenda cl\u00ednica"], "currentAccount": "Ativa", "targetAccount": "Ativa", "grant": ["Agenda cl\u00ednica"], "remove": ["Relat\u00f3rios"], "keep": ["Portal interno"], "conflicts": [], "category": "Revis\u00e3o", "agent": {"risk": "Revisar", "owner": "Gestor da \u00e1rea", "proposal": "Encaminhar para revis\u00e3o", "expected": "Revis\u00e3o", "source": "IAM-03", "evidence": "Perfil de relat\u00f3rios h\u00e1 102 dias sem uso ap\u00f3s troca de setor. Revis\u00e3o pendente.", "policy": "Ap\u00f3s 90 dias sem uso, solicite ao gestor a revis\u00e3o da necessidade do acesso. Inatividade isolada n\u00e3o autoriza revoga\u00e7\u00e3o autom\u00e1tica.", "version": "IAM-agent-1", "simulation": true}}, {"kind": "Leaver", "label": "Desligamento", "name": "Rui Lima", "ticket": "REQ-0105", "origin": "Recep\u00e7\u00e3o", "destination": "V\u00ednculo encerrado", "before": ["Portal interno", "Agenda cl\u00ednica"], "after": [], "currentAccount": "Ativa", "targetAccount": "Desabilitada", "grant": [], "remove": ["Portal interno", "Agenda cl\u00ednica"], "keep": [], "conflicts": [], "category": "Revoga\u00e7\u00e3o", "agent": {"risk": "Cr\u00edtico", "owner": "Equipe IAM \u00b7 Urgente", "proposal": "Recomendar revoga\u00e7\u00e3o", "expected": "Revoga\u00e7\u00e3o", "source": "IAM-02", "evidence": "Desligamento confirmado. Acesso \u00e0 agenda cl\u00ednica ainda ativo.", "policy": "Em caso de desligamento com acesso ativo, encaminhe a revoga\u00e7\u00e3o imediata \u00e0 equipe de IAM e solicite evid\u00eancia da remo\u00e7\u00e3o.", "version": "IAM-agent-1", "simulation": true}}], root=$('jml');
+ let history=[],current=null,busy=false;
+ function add(parent,tag,value){
+  const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;
+ }
+ function offline(op,p){
+  const time=new Date().toISOString();
+  if(op==='start'){
+   const plan=plans.find(x=>x.kind===p.kind);
+   history.unshift({id:crypto.randomUUID(),simulation:true,plan,started:time,decision:null});
+  }
+  if(op==='decide'){
+   const plan=current.plan,ok=p.choice==='Aprovar';
+   if(current.decision||!['Aprovar','Recusar'].includes(p.choice)||(ok&&plan.conflicts.length))throw Error();
+   current.decision={role:'Gestor simulado',time,choice:p.choice,reason:p.reason,account:ok?plan.targetAccount:plan.currentAccount,access:ok?plan.after:plan.before};
+  }
+  return {history,selected:op==='decide'?p.id:history[0]?.id};
+ }
+ async function send(op,p={}){
+  if(busy)return;
+  busy=true;root.inert=true;
+  try{
+   let data;
+   if(online){
+    const res=await fetch('/jml/'+op,{method:'POST',headers:{'X-Lab':'review','Content-Type':'application/json'},body:JSON.stringify(p),signal:AbortSignal.timeout(9000)});
+    if(!res.ok)throw Error(String(res.status));
+    data=await res.json();
+   }else data=offline(op,p);
+   history=data.history;
+   render(data.selected||history[0]?.id);
+  }catch(e){
+   $('jlStatus').textContent=e.message==='409'?'Esta decisão já foi registrada. Volte ao laboratório e reabra o ciclo de vida.':'Não foi possível confirmar a operação. Confira o histórico no iniciador atualizado.';
+  }finally{busy=false;root.inert=false}
+ }
+ const fmt=t=>new Date(t).toLocaleString('pt-BR');
+ function render(id){
+  current=history.find(x=>x.id===id);
+  $('jlStatus').textContent=online?'Histórico local em SQLite · Papéis simulados':'Histórico temporário · Exporte antes de sair da página';
+  $('jlPanel').hidden=$('jlList').hidden=$('jlExport').hidden=!current;
+  if(!current)return;
+  $('jlList').replaceChildren(...history.map(item=>new Option(item.plan.name+' · '+fmt(item.started)+' · '+(item.decision?.choice||'Pendente'),item.id)));
+  $('jlList').value=id;
+  const {plan:p,decision:d}=current;
+  $('jlPerson').textContent=p.name+' · '+p.label;
+  $('jlState').textContent=d?(d.choice==='Aprovar'?'Aprovado na simulação':'Recusado'):'Aguardando gestor';
+  $('jlTransition').textContent='Proposta: '+p.origin+' → '+p.destination+' · Conta: '+p.currentAccount+' → '+p.targetAccount;
+  $('jlDelta').replaceChildren();
+  for(const [title,list] of [['Conceder',p.grant],['Manter',p.keep],['Remover',p.remove]]){
+   const cell=add($('jlDelta'),'div','');add(cell,'strong',title);add(cell,'span',list.join(', ')||'Nenhum');
+  }
+  $('jlAgent').replaceChildren();
+  add($('jlAgent'),'strong','Agente IAM · '+p.category+' · '+p.agent.risk);
+  add($('jlAgent'),'p',p.agent.evidence+' '+p.agent.proposal+' · '+p.agent.owner);
+  add($('jlAgent'),'small',p.agent.source+' · '+p.agent.policy);
+  add($('jlAgent'),'small',p.conflicts.length?'Conflito: '+p.conflicts.join(', '):'Sem conflito na matriz SoD simulada.');
+  if(p.kind==='Mover')add($('jlAgent'),'small','A mudança de área motiva a troca de perfil. Inatividade isolada não remove permissões.');
+  $('jlForm').hidden=!!d;$('jlForm').reset();$('jlChoice').options[1].disabled=!!p.conflicts.length;
+  $('jlAudit').replaceChildren();$('jlResult').replaceChildren();
+  add($('jlAudit'),'p',fmt(current.started)+' · '+p.ticket+' · Plano gerado pelo agente · '+p.agent.source);
+  if(d){
+   add($('jlResult'),'strong','Resultado simulado · Conta: '+d.account+' · Acessos: '+(d.access.join(', ')||'Nenhum'));
+   if(p.kind==='Leaver'&&d.choice==='Recusar')add($('jlResult'),'p','Risco crítico pendente. Encaminhe a exceção para revisão urgente.');
+   add($('jlAudit'),'p',fmt(d.time)+' · '+d.role+' · '+d.choice+' — '+d.reason);
+  }
+ }
+ for(const plan of plans){
+  const button=add($('jlPaths'),'button',plan.label);
+  add(button,'small',plan.kind+' · '+plan.name);
+  button.onclick=()=>send('start',{kind:plan.kind});
+ }
+ $('jlForm').onsubmit=e=>{
+  e.preventDefault();
+  const reason=$('jlReason').value.trim();
+  if(reason.length<5){$('jlStatus').textContent='Justifique com pelo menos cinco caracteres.';return}
+  send('decide',{id:current.id,choice:$('jlChoice').value,reason});
+ };
+ $('jlList').onchange=e=>render(e.target.value);
+ $('jlExport').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
+  a.download='IdentityOps-JML-'+current.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ };
+ $('jlBack').onclick=()=>{root.hidden=true;$('demo').hidden=false};
+ $('enterJML').onclick=()=>{$('demo').hidden=true;root.hidden=false;send('state')};
+ if(location.hash==='#jml')$('enterJML').click();
 })();
 
 if(online)sync('state');else render()

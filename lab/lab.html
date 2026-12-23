@@ -58,8 +58,8 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 <form id="dirQuery"><input aria-label="Consulta ao diretório" id="lookup" autocomplete="off" maxlength="150" placeholder="Ex.: Quais contas estão sem grupo?"><div class="tools"><button class="primary">Consultar coleta</button><button type="button" id="refreshDir">Atualizar coleta</button></div></form>
 <div id="directoryOutput" aria-live="polite" style="overflow-wrap:anywhere"></div>
 <small>Somente grupos de segurança e membros diretos visíveis ao aplicativo. Não representa acesso efetivo. Só as duas últimas leituras desta sessão são comparadas.</small>
-</div></section></main>__IGA_HTML__<main id="demo">
-<header><b><em>◈</em> IdentityOps <span> / Laboratório IAM</span></b><small>DEMONSTRAÇÃO &nbsp; · &nbsp; Dados fictícios &nbsp; · &nbsp; Sem conexão com o Entra ID</small><button id="enterIGA" hidden>Governança de identidades</button><button id="enterDir" hidden>Consultar Entra ID real ↗</button></header>
+</div></section></main>__IGA_HTML____JML_HTML__<main id="demo">
+<header><b><em>◈</em> IdentityOps <span> / Laboratório IAM</span></b><small>DEMONSTRAÇÃO &nbsp; · &nbsp; Dados fictícios &nbsp; · &nbsp; Sem conexão com o Entra ID</small><button id="enterJML">Ciclo de vida · JML</button><button id="enterIGA" hidden>Governança de identidades</button><button id="enterDir" hidden>Consultar Entra ID real ↗</button></header>
 <h1>Revisão de acessos</h1><p>Confira a sugestão do modelo e os controles de acesso antes de registrar seu parecer.</p>
 <div class="row"><label id="cycleLabel" hidden>Rodada <select id="cycle"></select></label><small role="status" id="storage">Modo offline · histórico temporário</small></div>
 <div class="stats" id="stats"></div>
@@ -292,5 +292,6 @@ __EXEC_JS__
 __ASSISTANT__
 __DIRECTORY__
 __IGA_JS__
+__JML_JS__
 if(online)sync('state');else render()
 </script></html>
