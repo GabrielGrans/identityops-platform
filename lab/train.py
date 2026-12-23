@@ -44,7 +44,9 @@ def build():
     page = page.replace("__DIRECTORY__", (root/"directory.js").read_text(encoding="utf-8-sig"))
     for suffix in ('html','js'):
         page = page.replace('__IGA_'+suffix.upper()+'__', (root/('iga.'+suffix)).read_text(encoding='utf-8-sig'))
-    import iga, policy
+    import iga, policy, agent_iam
+    page=page.replace('__TICKETS__',json.dumps(agent_iam.CASES))
+    page=page.replace('__PLANS__',json.dumps([agent_iam.plan(i) for i in range(len(agent_iam.CASES))]))
     page = page.replace("__POLICY_DOCS__", json.dumps(policy.DOCS))
     page = page.replace('__IGA_SCOPE__', json.dumps(dict(users=iga.scope(), matrix=iga.MATRIX)))
     examples = json.loads((root / "examples.json").read_text(encoding="utf8"))

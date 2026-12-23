@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import rag
+import agent_iam
 
 DB = Path(os.getenv("IAM_LAB_DB") or rag.HERE.parent/".identityops-lab"/"reviews.sqlite3")
 ACTIONS = ["Encaminhar para revisão", "Solicitar informações", "Recomendar revogação", "Recomendar recusa"]
@@ -37,15 +38,33 @@ def transact(op, body):
         db.execute("CREATE TABLE IF NOT EXISTS rounds (id INTEGER PRIMARY KEY)")
         db.execute("CREATE TABLE IF NOT EXISTS reviews (cycle INTEGER, ticket TEXT, data TEXT, UNIQUE(cycle,ticket))")
         db.execute("INSERT OR IGNORE INTO rounds VALUES(1)")
+        db.execute("CREATE TABLE IF NOT EXISTS routes (cycle INTEGER, ticket TEXT, data TEXT, UNIQUE(cycle,ticket))")
         latest=db.execute("SELECT max(id) FROM rounds").fetchone()[0]
         cycle=body.get("cycle",latest)
         if type(cycle) is not int or not 1<=cycle<=latest:
             raise ValueError
         if op!="state" and cycle!=latest:
             raise Conflict
+        routes={k:json.loads(v) for k,v in db.execute("SELECT ticket,data FROM routes WHERE cycle=?",(cycle,))}
+        if op=="route":
+            route=agent_iam.run(body.get("ticket"),body.get("request"))
+            key=route["id"]
+            if db.execute("SELECT 1 FROM reviews WHERE cycle=? AND ticket=?",(cycle,key)).fetchone():
+                raise Conflict
+            if key in routes and routes[key]["request"]!=route["request"]:
+                raise Conflict
+            if key not in routes:
+                routes[key]=route
+                db.execute("INSERT INTO routes VALUES(?,?,?)",(cycle,key,json.dumps(route)))
         if op=="save":
             row=validate(body.get("review"))
             row["cycle"]=cycle
+            row.pop("agent",None)
+            if row["id"] in routes:
+                route=routes[row["id"]]
+                if route["request"]!=row["request"] or (route["manual"] and row["action"]=="Solicitar aprovação"):
+                    raise Conflict
+                row.update(agent=route,category=route["category"])
             try:
                 db.execute("INSERT INTO reviews VALUES(?,?,?)",(cycle,row["id"],json.dumps(row)))
             except sqlite3.IntegrityError as exc:
@@ -54,7 +73,10 @@ def transact(op, body):
             count=db.execute("SELECT count(*) FROM reviews WHERE cycle=?",(cycle,)).fetchone()[0]
             if count!=body.get("count") or not count:
                 raise Conflict
+            if len(routes)>db.execute("SELECT count(*) FROM reviews JOIN routes USING(cycle,ticket) WHERE cycle=?",(cycle,)).fetchone()[0]:
+                raise Conflict
+            routes={}
             latest=cycle=latest+1
             db.execute("INSERT INTO rounds VALUES(?)",(cycle,))
         records=db.execute("SELECT data FROM reviews WHERE cycle=? ORDER BY rowid",(cycle,))
-        return {"cycle":cycle,"latest":latest,"reviews":[json.loads(r[0]) for r in records]}
+        return {"routes":routes,"cycle":cycle,"latest":latest,"reviews":[json.loads(r[0]) for r in records]}

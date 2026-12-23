@@ -72,7 +72,7 @@ class Lab(BaseHTTPRequestHandler):
             finally:
                 busy.release()
         governance = self.path in ('/iga/state','/iga/create','/iga/analyst','/iga/manager','/iga/close')
-        if governance or self.path in ('/state','/save','/new'):
+        if governance or self.path in ('/state','/save','/new','/route'):
             try:
                 self.connection.settimeout(5)
                 length=int(self.headers.get('Content-Length','0'))

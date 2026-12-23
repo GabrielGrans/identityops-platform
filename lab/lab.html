@@ -71,10 +71,16 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 <form id="chatForm"><input id="question" aria-label="Pergunta sobre acessos" placeholder="Pergunte sobre um caso ou uma política…" maxlength="300" autocomplete="off" required><button>Perguntar</button></form>
 </section>
 <div class="grid"><section><h2>Fila de solicitações</h2><div id="queue"></div>
+<h2 style="margin-top:20px">Revisão humana</h2>
+<small id="agentCount"></small><div id="agentQueue"></div>
 <details><summary>Como funciona a triagem?</summary><p>Um classificador Naive Bayes treinado em Python com 18 exemplos fictícios compara as palavras do pedido. Com menos de duas palavras reconhecidas ou margem inferior a 0,7 entre os dois melhores escores logarítmicos, pede triagem manual.</p>
 <p>As regras verificam dados estruturados do cenário. Editar o texto só altera a classificação. Nenhuma permissão é modificada.</p></details></section>
 <section><div class="row"><h2 id="person" tabindex="-1"></h2><small id="ref"></small></div><p id="context"></p>
 <label for="request">Texto do chamado</label><textarea id="request" maxlength="420" rows="2"></textarea>
+<section style="margin:14px 0;background:#131519">
+<div class="row"><strong>Agente de triagem IAM</strong><button class="primary" type="button" id="routeTicket">Analisar e encaminhar</button></div>
+<small>Fila simulada · Nenhuma mensagem externa ou alteração de acesso</small>
+<div id="agentResult" role="status"></div></section>
 <div class="note" id="prediction" aria-live="polite"></div><div id="policy"></div>
 <section style="margin-bottom:14px;border-color:#93211d">
 <div class="row"><strong id="source"></strong><small>Política fictícia</small></div>
@@ -102,13 +108,9 @@ function classify(text){
  }).sort((a,b)=>b[1]-a[1]);
  return {category:new Set(words).size<2||scores[0][1]-scores[1][1]<0.7?'Triagem manual':scores[0][0],terms:[...new Set(words)]};
 }
-const cases=[
- {name:'Lia Alves',team:'Financeiro',current:'Criar pagamentos',target:'Aprovar pagamentos',text:'Solicito incluir a nova analista no grupo de aprovação de pagamentos.'},
- {name:'Rui Lima',team:'Recepção',current:'Agenda clínica',target:'Agenda clínica',text:'Revogar acesso ao sistema de agenda após desligamento.',inactive:true},
- {name:'Ana Reis',team:'Atendimento',current:'Relatórios',target:'Relatórios',text:'Revisar permissões após mudança de setor.',days:102},
- {name:'Caio Melo',team:'Recepção',current:'Nenhum',target:'Agenda clínica',text:'Liberar acesso inicial para novo colaborador da recepção.'},
- {name:'Bia Nunes',team:'Cadastro',current:'Cadastro',target:'Não informado',text:'Preciso de ajuda com meu sistema.'}
-].map((c,i)=>({...c,id:'REQ-0'+(104+i)}));
+let routes={};
+const plans=__PLANS__;
+const cases=__TICKETS__;
 function check(c){
  if(c.inactive&&c.current!=='Nenhum')return ['Crítico','Desligamento','Vínculo encerrado com acesso ativo. Encaminhar para revogação imediata.'];
  if(c.current==='Criar pagamentos'&&c.target==='Aprovar pagamentos')return ['Alto','Segregação de funções','Quem cria pagamentos não pode aprová-los. Encaminhar o conflito ao responsável.'];
@@ -124,14 +126,15 @@ function archived(){return cycle!==latest}
 async function sync(op,payload={}){
  if(syncing)return;
  syncing=true;
- document.querySelector('main').inert=true;
+ $('demo').inert=true;
  $('storage').textContent='Sincronizando…';
  try{
   const response=await fetch('/'+op,{method:'POST',headers:{'X-Lab':'review','Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(9000)});
   if(!response.ok)throw Error(response.status===409?'Outra aba alterou a rodada. Atualize a página.':'Falha ao sincronizar. Atualize a página e confira o histórico.');
   const state=await response.json();
   cycle=state.cycle;latest=state.latest;log=state.reviews;
-  if(op!=='save'){index=0;responses={};clearChat()}else{clearChat();say('Parecer registrado. Consulte o resumo atualizado da rodada.')}
+  routes=state.routes||{};
+  if(op!=='save'&&op!=='route'){index=0;responses={};clearChat()}else{clearChat();say('Parecer registrado. Consulte o resumo atualizado da rodada.')}
   for(const row of log)responses[cases.findIndex(c=>c.id===row.id)]=row.assistant;
   $('cycleLabel').hidden=false;
   $('cycle').replaceChildren(...Array.from({length:latest},(_,i)=>new Option('#'+(latest-i)+(i?' · Arquivada':' · Atual'),String(latest-i))));
@@ -141,7 +144,7 @@ async function sync(op,payload={}){
  }catch(error){
   $('cycle').value=String(cycle);
   $('storage').textContent=error.name==='Error'?error.message:'Não foi possível confirmar a gravação. Confira o histórico antes de tentar novamente.';
- }finally{document.querySelector('main').inert=false;syncing=false}
+ }finally{$('demo').inert=false;syncing=false}
 }
 $('cycle').onchange=()=>sync('state',{cycle:Number($('cycle').value)});
 const examples=__EXAMPLES__;
@@ -153,7 +156,8 @@ function showSource(){
  $('facts').textContent=x.fact;
  const locked=archived()||log.some(r=>r.id===cases[index].id);
  $('cycle').disabled=pendingInference;
- $('reset').disabled=pendingInference||archived()||(online&&!log.length);
+ $('routeTicket').disabled=pendingInference;
+ $('reset').disabled=(online&&routePending().length>0)||pendingInference||archived()||(online&&!log.length);
  $('reset').textContent=online?'Nova rodada':'Reiniciar';
  $('ask').disabled=pendingInference||locked;
  $('decision').querySelector('button').disabled=pendingInference;
@@ -177,6 +181,49 @@ async function infer(id){
  return responses[id]
 };
 
+function routePending(){
+ return Object.values(routes).filter(r=>!log.some(e=>e.id===r.id));
+}
+$('routeTicket').onclick=()=>{
+ const c=cases[index],request=$('request').value.trim();
+ if(!request){$('agentResult').textContent='Informe o texto do chamado.';return}
+ if(archived()||routes[c.id]||log.some(e=>e.id===c.id)||pendingInference)return;
+ const draft=$('reason').value,action=$('action').value;
+ function restore(){
+  if(c.id!==cases[index].id)return;
+  $('reason').value=draft;
+  if([...$('action').options].some(o=>o.value===action))$('action').value=action;
+ }
+ if(online)return sync('route',{cycle,ticket:c.id,request}).then(restore);
+ const plan=plans[index],category=classify(request).category;
+ const manual=!!plan.expected&&(request!==c.text||category!==plan.expected);
+ const route={...plan,id:c.id,category,manual,request,routedAt:new Date().toISOString()};
+ if(manual&&!['Alto','Crítico'].includes(route.risk)){
+  route.owner='Analista IAM';route.proposal='Encaminhar para revisão';
+ }
+ routes[c.id]=route;render();restore();
+};
+function renderAgent(c,record){
+ const r=routes[c.id],pending=routePending();
+ $('agentCount').textContent=pending.length+' aguardando parecer · '+Object.keys(routes).length+' encaminhados nesta rodada';
+ const q=$('agentQueue');q.replaceChildren();
+ for(const row of pending){
+  const b=document.createElement('button');
+  b.textContent=row.id+' · '+row.owner;
+  b.style.cssText='display:block;margin:8px 0;width:100%;text-align:left';
+  b.onclick=()=>$('queue').children[cases.findIndex(t=>t.id===row.id)].click();
+  q.append(b);
+ }
+ $('routeTicket').hidden=!!r||!!record||archived();
+ const out=$('agentResult');out.replaceChildren();
+ if(!r)return;
+ for(const line of [r.category+' · '+r.risk+' · '+r.source,r.evidence,
+  r.manual?'Texto alterado ou classificação divergente. Confira o cenário original.':null,
+  'Destino simulado: '+r.owner,'Sugestão: '+r.proposal,
+  record?'Parecer registrado: '+record.action:'Aguardando justificativa e decisão humana.']){
+  if(line){const p=document.createElement('p');p.style.margin='7px 0';p.textContent=line;out.append(p)}
+ }
+}
 function predict(){
  const result=classify($('request').value);
  $('prediction').textContent='Sugestão do modelo • '+result.category+'  |  Termos reconhecidos: '+(result.terms.join(', ')||'nenhum');
@@ -196,18 +243,24 @@ function render(){
  const c=cases[index], [riskLabel,title,detail]=check(c),record=log.find(r=>r.id===c.id);
  $('person').textContent=c.name+' · '+c.team;$('ref').textContent=c.id;
  $('context').textContent='Perfil atual: '+c.current+'  /  Em análise: '+c.target;
- $('request').value=record?.request??c.text;$('request').readOnly=!!record||archived();predict();
+ $('request').value=record?.request??routes[c.id]?.request??c.text;$('request').readOnly=!!routes[c.id]||!!record||archived();predict();
  $('policy').className='note'+(riskLabel==='Rotina'?'':' warn');
  $('policy').innerHTML='<strong>'+title+' · '+riskLabel+'</strong><br>'+detail;
  $('decision').hidden=!!record||archived();$('reason').value='';
- $('action').replaceChildren(...['Encaminhar para revisão','Solicitar informações','Recomendar revogação','Recomendar recusa',...(riskLabel==='Rotina'?['Solicitar aprovação']:[])].map(x=>new Option(x,x)));
+ $('action').replaceChildren(...['Encaminhar para revisão','Solicitar informações','Recomendar revogação','Recomendar recusa',...(riskLabel==='Rotina'&&!routes[c.id]?.manual?['Solicitar aprovação']:[])].map(x=>new Option(x,x)));
+ if(routes[c.id]&&routes[c.id].manual){
+  const flag=document.createElement('p');
+  flag.textContent='Texto modificado. O risco e a fonte descrevem o cenário original.';
+  $('policy').append(flag);
+ }
+ renderAgent(c,record);
  $('message').textContent=record?record.action+' — '+record.reason:archived()?'Sem parecer nesta rodada.':'Nenhuma ação será executada no diretório.';
  $('download').disabled=!log.length;$('history').replaceChildren();
  for(const r of log.slice().reverse()){
  const d=document.createElement('details'),head=document.createElement('summary');
  head.textContent=[r.id,r.name,r.action,new Date(r.time).toLocaleString('pt-BR')].join(' · ');
  d.append(head);
- for(const [label,value] of [['Chamado',r.request],['Triagem',r.category],['Política',r.source+' — '+r.policyText],['Assistente',r.assistant||'Sem consulta registrada'],['Justificativa',r.reason],['Responsável',r.reviewer]]){
+ for(const [label,value] of [['Chamado',r.request],['Agente',r.agent?r.agent.owner+' · '+r.agent.proposal+' · '+r.agent.evidence:'Análise manual'],['Triagem',r.category],['Política',r.source+' — '+r.policyText],['Assistente',r.assistant||'Sem consulta registrada'],['Justificativa',r.reason],['Responsável',r.reviewer]]){
   const line=document.createElement('p');line.textContent=label+': '+value;d.append(line);
  }
  $('history').append(d);
@@ -218,7 +271,7 @@ $('decision').onsubmit=e=>{
  e.preventDefault();const c=cases[index],request=$('request').value.trim(),reason=$('reason').value.trim();
  if(!request||reason.length<5){$('message').textContent='Preencha o chamado e justifique o parecer com pelo menos 5 caracteres.';return}
  if(log.some(r=>r.id===c.id))return;
- const review={...c,request,policyText:examples[index].policy,source:examples[index].source,assistant:responses[index]||null,mode:online?"local":"offline",...classify(request),policy:check(c),time:new Date().toISOString(),action:$('action').value,reason,model:'NB-demo-1',reviewer:'Analista de demonstração'};
+ const review={...c,agent:routes[c.id]||null,request,policyText:examples[index].policy,source:examples[index].source,assistant:responses[index]||null,mode:online?"local":"offline",...classify(request),policy:check(c),time:new Date().toISOString(),action:$('action').value,reason,model:'NB-demo-1',reviewer:'Analista de demonstração'};
  if(online)return sync('save',{cycle,review});
  log.push(review);clearChat();
  render();
@@ -226,7 +279,7 @@ $('decision').onsubmit=e=>{
 $('reset').onclick=()=>{if(online){
  if(confirm('Arquivar esta rodada e iniciar outra com os cinco cenários?'))sync('new',{cycle,count:log.length});
  return;
- }if(log.length&&!confirm('Descartar os pareceres desta sessão?'))return;log=[];responses={};index=0;clearChat();render()};
+ }if((log.length||routePending().length)&&!confirm('Descartar os pareceres desta sessão?'))return;log=[];routes={};responses={};index=0;clearChat();render()};
 $('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='pareceres-rodada-'+cycle+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
 __ASSISTANT__
 __DIRECTORY__
