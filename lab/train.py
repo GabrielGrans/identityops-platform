@@ -44,7 +44,10 @@ def build():
     page = page.replace("__DIRECTORY__", (root/"directory.js").read_text(encoding="utf-8-sig"))
     for suffix in ('html','js'):
         page = page.replace('__IGA_'+suffix.upper()+'__', (root/('iga.'+suffix)).read_text(encoding='utf-8-sig'))
-    import iga, policy, agent_iam
+    import iga, policy, agent_iam, anomaly
+    for ext in ("html","js"):
+        page=page.replace("__EXEC_"+ext.upper()+"__", (root/("executive."+ext)).read_text(encoding="utf-8-sig"))
+    page=page.replace("__DETECTOR__",json.dumps(anomaly.report()))
     page=page.replace('__TICKETS__',json.dumps(agent_iam.CASES))
     page=page.replace('__PLANS__',json.dumps([agent_iam.plan(i) for i in range(len(agent_iam.CASES))]))
     page = page.replace("__POLICY_DOCS__", json.dumps(policy.DOCS))

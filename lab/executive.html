@@ -1,0 +1,26 @@
+<style>
+#executive{margin-bottom:16px}
+#executive summary{cursor:pointer;font-size:18px}
+#executive summary span{font-size:14px;font-weight:400}
+#execStats>div,#signals article{background:#131519}
+#signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:14px 0}
+#signals article{border-radius:10px;padding:15px;border:1px solid #32353b}
+#signals .signal{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:9px}
+#signals progress{width:100%;height:10px;accent-color:#e45d51}
+#signals button{margin-top:12px}
+</style>
+<section id="executive">
+<details open style="margin:0">
+<summary>Painel executivo <span id="signalCount"></span></summary>
+<div class="stats" id="execStats"></div>
+<small id="execTime"></small>
+<div class="row" style="margin-top:18px"><h2 style="margin:0">Comportamento de acesso</h2>
+<button type="button" id="execExport">Exportar painel JSON</button></div>
+<p>Últimos 7 dias simulados · Valores observados e mediana de referência</p>
+<div id="signals"></div>
+<details><summary>Como interpretar os alertas</summary>
+<p id="method"></p>
+<p>Uma anomalia indica comportamento incomum. Verifique os registros e o contexto antes de decidir. A análise não altera a classificação de risco por política nem executa ações.</p>
+</details>
+</details>
+</section>

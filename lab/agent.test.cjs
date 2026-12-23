@@ -18,6 +18,11 @@ p.on('pageerror',e=>console.error(e.message));
 for(const local of [false,true]){
  if(local)await start(p);
  else await p.goto(require('url').pathToFileURL(path.resolve('frontend/public/IdentityOps-Lab.html')).href);
+ await p.waitForSelector('#signals article');
+ assert.equal(await p.locator('#signals article').count(),2);
+ await p.locator('#signals button').first().click();
+ assert.equal(await p.innerText('#ref'),'REQ-0105');
+ assert.match(await p.innerText('#execStats'),/—/);
  for(let i=0;i<5;i++){
   await p.locator('#queue button').nth(i).click();
   if(i===3)await p.fill('#request','Solicito acesso diferente do previsto');
@@ -39,6 +44,13 @@ for(const local of [false,true]){
  assert.equal(r.agent.source,'IAM-01');
  assert.equal(r.agent.owner,'Responsável financeiro');
  assert.equal(r.agent.proposal,r.action);
+ const [dashboard]=await Promise.all([p.waitForEvent('download'),p.click('#execExport')]);
+ const {metrics}=JSON.parse(fs.readFileSync(await dashboard.path(),'utf8'));
+ assert.equal(metrics.pendingAlerts,1);
+ assert.equal(metrics.timed,1);
+ assert.equal(metrics.awaitingReview,4);
+ assert.ok(Number.isFinite(metrics.meanElapsedMs));
+ assert.equal(metrics.routed,5);
  console.log(local?'SQLite OK':'Offline OK');
 }
 }finally{server?.kill();await browser.close()}

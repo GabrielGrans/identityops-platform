@@ -16,6 +16,10 @@ No menu **Governança → Recertificação de acessos**, crie uma campanha e sel
 
 **Revisão assistida** — Abra uma nova campanha e compare Nina (conflito), Leo (inatividade) e Iara (uso recente). Expanda a explicação para consultar os votos. O JSON inclui a versão do modelo, a previsão, a recomendação após a política e as métricas. As campanhas anteriores preservam as evidências originais.
 
+**Painel executivo e detecção de anomalias** — No Laboratório de acessos, abra um alerta, encaminhe o chamado, registre um parecer e exporte o painel. O tempo médio inclui a espera entre o encaminhamento e o parecer. Casos sem os dois horários ficam fora da média. Um parecer registrado não comprova remediação.
+
+O detector k-NN de demonstração compara falhas de login, acessos fora do turno e novos dispositivos com 24 semanas fictícias. A distância euclidiana média aos três vizinhos mais próximos usa escalas ajustadas pelo desvio padrão. O limite é o percentil 95 das distâncias de referência, excluindo cada ponto de sua própria vizinhança. Os índices são gerados por Python durante a construção do laboratório. A amostra sintética não permite estimar desempenho em produção. Os sinais não vêm do Entra ID e não modificam o risco por política.
+
 **Agente de triagem IAM** — Em Laboratório de acessos, selecione um chamado e clique em **Analisar e encaminhar**. O classificador Naive Bayes identifica a intenção. Regras aplicadas ao cenário fictício determinam a fila de revisão e a recomendação. O analista registra seu próprio parecer. O JSON distingue a proposta do agente da decisão humana. O encaminhamento é interno à demonstração, sem envio a um ITSM externo.
 
 [Guia do laboratório e testes](lab/README.md)

@@ -63,6 +63,7 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 <h1>Revisão de acessos</h1><p>Confira a sugestão do modelo e os controles de acesso antes de registrar seu parecer.</p>
 <div class="row"><label id="cycleLabel" hidden>Rodada <select id="cycle"></select></label><small role="status" id="storage">Modo offline · histórico temporário</small></div>
 <div class="stats" id="stats"></div>
+__EXEC_HTML__
 <section id="assistant">
 <div class="row"><h2><em>✧</em> Assistente de acessos</h2><button id="clearChat">Limpar conversa</button></div>
 <small>Consulta local · Somente leitura · Políticas fictícias · A conversa não é salva</small>
@@ -246,6 +247,12 @@ function render(){
  $('request').value=record?.request??routes[c.id]?.request??c.text;$('request').readOnly=!!routes[c.id]||!!record||archived();predict();
  $('policy').className='note'+(riskLabel==='Rotina'?'':' warn');
  $('policy').innerHTML='<strong>'+title+' · '+riskLabel+'</strong><br>'+detail;
+ const signal=detector.results[c.id];
+ if(signal.flagged){
+  const notice=document.createElement('p');
+  notice.textContent='Sinal comportamental · '+detector.features.map((f,i)=>f+' '+signal.observed[i]).join(' · ')+'. Verifique o contexto antes do parecer.';
+  $('policy').append(notice);
+ }
  $('decision').hidden=!!record||archived();$('reason').value='';
  $('action').replaceChildren(...['Encaminhar para revisão','Solicitar informações','Recomendar revogação','Recomendar recusa',...(riskLabel==='Rotina'&&!routes[c.id]?.manual?['Solicitar aprovação']:[])].map(x=>new Option(x,x)));
  if(routes[c.id]&&routes[c.id].manual){
@@ -253,7 +260,7 @@ function render(){
   flag.textContent='Texto modificado. O risco e a fonte descrevem o cenário original.';
   $('policy').append(flag);
  }
- renderAgent(c,record);
+ renderAgent(c,record);renderExecutive();
  $('message').textContent=record?record.action+' — '+record.reason:archived()?'Sem parecer nesta rodada.':'Nenhuma ação será executada no diretório.';
  $('download').disabled=!log.length;$('history').replaceChildren();
  for(const r of log.slice().reverse()){
@@ -281,6 +288,7 @@ $('reset').onclick=()=>{if(online){
  return;
  }if((log.length||routePending().length)&&!confirm('Descartar os pareceres desta sessão?'))return;log=[];routes={};responses={};index=0;clearChat();render()};
 $('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='pareceres-rodada-'+cycle+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+__EXEC_JS__
 __ASSISTANT__
 __DIRECTORY__
 __IGA_JS__

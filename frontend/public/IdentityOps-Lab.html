@@ -130,6 +130,33 @@ nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:a
 <h1>Revisão de acessos</h1><p>Confira a sugestão do modelo e os controles de acesso antes de registrar seu parecer.</p>
 <div class="row"><label id="cycleLabel" hidden>Rodada <select id="cycle"></select></label><small role="status" id="storage">Modo offline · histórico temporário</small></div>
 <div class="stats" id="stats"></div>
+<style>
+#executive{margin-bottom:16px}
+#executive summary{cursor:pointer;font-size:18px}
+#executive summary span{font-size:14px;font-weight:400}
+#execStats>div,#signals article{background:#131519}
+#signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:14px 0}
+#signals article{border-radius:10px;padding:15px;border:1px solid #32353b}
+#signals .signal{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:9px}
+#signals progress{width:100%;height:10px;accent-color:#e45d51}
+#signals button{margin-top:12px}
+</style>
+<section id="executive">
+<details open style="margin:0">
+<summary>Painel executivo <span id="signalCount"></span></summary>
+<div class="stats" id="execStats"></div>
+<small id="execTime"></small>
+<div class="row" style="margin-top:18px"><h2 style="margin:0">Comportamento de acesso</h2>
+<button type="button" id="execExport">Exportar painel JSON</button></div>
+<p>Últimos 7 dias simulados · Valores observados e mediana de referência</p>
+<div id="signals"></div>
+<details><summary>Como interpretar os alertas</summary>
+<p id="method"></p>
+<p>Uma anomalia indica comportamento incomum. Verifique os registros e o contexto antes de decidir. A análise não altera a classificação de risco por política nem executa ações.</p>
+</details>
+</details>
+</section>
+
 <section id="assistant">
 <div class="row"><h2><em>✧</em> Assistente de acessos</h2><button id="clearChat">Limpar conversa</button></div>
 <small>Consulta local · Somente leitura · Políticas fictícias · A conversa não é salva</small>
@@ -313,6 +340,12 @@ function render(){
  $('request').value=record?.request??routes[c.id]?.request??c.text;$('request').readOnly=!!routes[c.id]||!!record||archived();predict();
  $('policy').className='note'+(riskLabel==='Rotina'?'':' warn');
  $('policy').innerHTML='<strong>'+title+' · '+riskLabel+'</strong><br>'+detail;
+ const signal=detector.results[c.id];
+ if(signal.flagged){
+  const notice=document.createElement('p');
+  notice.textContent='Sinal comportamental · '+detector.features.map((f,i)=>f+' '+signal.observed[i]).join(' · ')+'. Verifique o contexto antes do parecer.';
+  $('policy').append(notice);
+ }
  $('decision').hidden=!!record||archived();$('reason').value='';
  $('action').replaceChildren(...['Encaminhar para revisão','Solicitar informações','Recomendar revogação','Recomendar recusa',...(riskLabel==='Rotina'&&!routes[c.id]?.manual?['Solicitar aprovação']:[])].map(x=>new Option(x,x)));
  if(routes[c.id]&&routes[c.id].manual){
@@ -320,7 +353,7 @@ function render(){
   flag.textContent='Texto modificado. O risco e a fonte descrevem o cenário original.';
   $('policy').append(flag);
  }
- renderAgent(c,record);
+ renderAgent(c,record);renderExecutive();
  $('message').textContent=record?record.action+' — '+record.reason:archived()?'Sem parecer nesta rodada.':'Nenhuma ação será executada no diretório.';
  $('download').disabled=!log.length;$('history').replaceChildren();
  for(const r of log.slice().reverse()){
@@ -348,6 +381,55 @@ $('reset').onclick=()=>{if(online){
  return;
  }if((log.length||routePending().length)&&!confirm('Descartar os pareceres desta sessão?'))return;log=[];routes={};responses={};index=0;clearChat();render()};
 $('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='pareceres-rodada-'+cycle+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+const detector={"model": "knn-distance-v1", "synthetic": true, "days": 7, "k": 3, "samples": 24, "threshold": 1.212, "features": ["Falhas de login", "Acessos fora do turno", "Novos dispositivos"], "baseline": [1.5, 1.0, 0.5], "results": {"REQ-0104": {"score": 7.29, "flagged": true, "observed": [9, 5, 2]}, "REQ-0105": {"score": 8.446, "flagged": true, "observed": [3, 8, 3]}, "REQ-0106": {"score": 0.706, "flagged": false, "observed": [0, 0, 0]}, "REQ-0107": {"score": 0.596, "flagged": false, "observed": [1, 1, 1]}, "REQ-0108": {"score": 0.596, "flagged": false, "observed": [2, 0, 0]}}};
+function executiveReport(){
+ const waits=log.filter(r=>r.agent).map(r=>Date.parse(r.time)-Date.parse(r.agent.routedAt)).filter(v=>v>=0);
+ const tickets=cases.map(c=>({id:c.id,name:c.name,...detector.results[c.id],policyRisk:check(c)[0],
+  reviewed:log.some(r=>r.id===c.id),routed:!!routes[c.id]})).sort((a,b)=>b.score-a.score);
+ const alerts=tickets.filter(t=>t.flagged);
+ return {cycle,generatedAt:new Date().toISOString(),detector,tickets,metrics:{
+  alerts:alerts.length,pendingAlerts:alerts.filter(t=>!t.reviewed).length,
+  routed:Object.keys(routes).length,awaitingReview:routePending().length,
+  reviewed:log.length,total:tickets.length,timed:waits.length,
+  meanElapsedMs:waits.length?Math.round(waits.reduce((a,b)=>a+b,0)/waits.length):null}};
+}
+function renderExecutive(){
+ const {tickets,metrics:m}=executiveReport();
+ const el=(parent,tag,txt)=>{const node=document.createElement(tag);node.textContent=txt;parent.append(node);return node};
+ $('signalCount').textContent=' · '+m.pendingAlerts+' de '+m.alerts+' alertas sem parecer';
+ const stats=$('execStats');stats.replaceChildren();
+ const ms=m.meanElapsedMs;
+ const duration=ms===null?'—':ms<1000?'< 1 s':ms<60000?Math.floor(ms/1000)+' s':Math.floor(ms/60000)+' min '+Math.floor(ms%60000/1000)+' s';
+ for(const [label,value] of [['Triados pelo agente',m.routed+' de '+m.total],['Na fila humana',m.awaitingReview],['Alertas com parecer',m.alerts-m.pendingAlerts+' de '+m.alerts],['Tempo médio',duration]])
+  el(el(stats,'div',label),'strong',value);
+ $('execTime').textContent='Tempo entre encaminhamento e parecer, incluindo espera. Amostra de '+m.timed+' chamado(s) nesta rodada. Pareceres sem encaminhamento ficam fora da média.';
+ $('method').textContent='O modelo k-NN compara cada semana com '+detector.samples+' semanas fictícias. O índice é a distância média aos três exemplos mais próximos após ajuste de escala. O limite de '+detector.threshold.toFixed(2)+' é o percentil 95 da referência, excluindo cada exemplo da própria comparação. O índice não é uma probabilidade.';
+ const list=$('signals');list.replaceChildren();
+ for(const t of tickets.filter(x=>x.flagged)){
+  const card=el(list,'article','');
+  el(card,'strong',t.name+' · '+t.id);
+  el(card,'p','Índice '+t.score.toFixed(2)+' · Limite '+detector.threshold.toFixed(2)+(t.reviewed?' · Com parecer':' · Sem parecer'));
+  detector.features.forEach((label,i)=>{
+   const row=el(card,'div','');row.className='signal';
+   el(row,'small',label);el(row,'strong',t.observed[i]+' / '+detector.baseline[i].toLocaleString('pt-BR'));
+   const bar=el(card,'progress','');bar.max=Math.max(1,...tickets.map(x=>x.observed[i]));bar.value=t.observed[i];
+   bar.setAttribute('aria-label',label+' em relação ao maior valor da rodada');
+  });
+  const button=el(card,'button',t.reviewed?'Ver parecer':'Revisar chamado');
+  button.onclick=()=>{
+   const target=cases.findIndex(c=>c.id===t.id);
+   if(index!==target)$('queue').children[target].click();
+   $('person').focus();$('person').scrollIntoView({block:'start'});
+  };
+ }
+ if(!list.children.length)el(list,'p','Nenhum índice acima do limite.');
+}
+$('execExport').onclick=()=>{
+ const file=document.createElement('a');
+ file.href=URL.createObjectURL(new Blob([JSON.stringify(executiveReport(),null,2)],{type:'application/json'}));
+ file.download='IdentityOps-painel-'+cycle+'.json';file.click();setTimeout(()=>URL.revokeObjectURL(file.href),2000);
+};
+
 /* Read-only conversational view. User text stays in this browser. */
 const topics=[
  /incompativ|segreg|conflito|\bsod\b|pagamento|financeir/,
