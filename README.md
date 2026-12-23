@@ -6,6 +6,16 @@
 
 Engineered by Gabriel Grans
 
+## Governança de identidades | Prévia de recertificação
+
+No menu **Governança → Recertificação de acessos**, crie uma campanha e selecione Nina Duarte. A regra SOD-01 identifica o conflito entre criar e aprovar pagamentos. Registre o parecer do analista e a decisão do gestor. Após revisar os cinco acessos, encerre a campanha e exporte as evidências em JSON.
+
+- **Plataforma web** — simulação em memória, com dados fictícios. Exporte antes de mudar de página. O [laboratório independente](frontend/public/IdentityOps-Lab.html) também funciona offline após o download.
+- **Histórico persistente** — com Python 3.11+, execute `python lab/serve.py` na raiz ou abra `Iniciar-IdentityOps.cmd` no Windows. Os registros ficam no SQLite local.
+- **Limites** — os papéis são simulados. Regras determinísticas avaliam conflitos e inatividade. O classificador de solicitações auxilia a triagem em outro fluxo. Campanhas não alteram permissões no Entra ID.
+
+[Guia do laboratório e testes](lab/README.md)
+
 [![Windows beta](https://img.shields.io/badge/Windows-v2.0.0--beta.2-b42318)](https://github.com/GabrielGrans/identityops-platform/releases/tag/v2.0.0-beta.2)
 [![CI](https://github.com/GabrielGrans/identityops-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GabrielGrans/identityops-platform/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-FastAPI-blue)

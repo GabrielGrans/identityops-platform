@@ -1,0 +1,228 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>IdentityOps | Revisão de acessos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#edf4ff;font:15px/1.45 'Segoe UI',sans-serif}
+main{max-width:1180px;margin:auto;padding:26px 3%}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+header{border-bottom:1px solid #25364c;padding-bottom:16px}b{font-size:20px}span,small,p{color:#a9bcd1}em{font-style:normal;color:#67cfff}
+h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px;margin:20px 0 0}p{margin:4px 0 14px}h2{font-size:18px;margin:0 0 12px}
+.stats,.grid{display:grid;gap:14px;margin:18px 0}.stats{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:35% 1fr}
+section,.stats div{background:#121e30;border:1px solid #273850;border-radius:14px;padding:18px;min-width:0}
+.stats div{padding:12px 18px;color:#abc1db}.stats strong{display:block;font-size:26px;color:#f5fbff}
+button,textarea,select,input{font:inherit;color:inherit;background:#17283e;border:1px solid #364a65;border-radius:8px;padding:9px 13px}
+button{cursor:pointer}button:hover,button[aria-pressed=true]{background:#17385a;border-color:#58bcff}button:disabled{opacity:.5;cursor:default}
+button.primary,#chatForm button{background:#70cdff;color:#071a2a;font-weight:650}textarea,input{display:block;width:100%;margin:6px 0 12px;background:#0b1524;resize:vertical}
+#queue button{text-align:left;width:100%;margin:0 0 8px}#queue small{display:block;margin-top:5px}
+label,summary{font-weight:600}summary{cursor:pointer}details{margin-top:14px;color:#bbcee4}
+.note{background:#0b1727;padding:12px 16px;border-radius:6px;border-left:3px solid #67cfff;margin:12px 0}.warn{border-color:#ffb760}.warn strong{color:#ffc47e}
+nav{justify-content:flex-start;margin-top:14px}#history,#message{overflow-wrap:anywhere}#history details{padding:12px;border:1px solid #324861;border-radius:8px}#history p{white-space:pre-wrap}#history p{border-top:1px solid #30425b;padding-top:10px}
+@media(max-width:780px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}section{padding:14px}}
+
+#assistant{border-color:#315579;background:linear-gradient(125deg,#142940,#101c2d 68%);padding:16px 20px}
+#assistant h2{margin:0}#assistant button{font-size:13px;padding:7px 11px}
+#assistant small{display:block;margin:3px 0 10px}
+.tools,#chatForm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#chatForm{margin-top:12px}#chatForm input{margin:0;min-width:120px;flex:1;background:#081425}
+#conversation{max-height:335px;overflow-y:auto;scrollbar-color:#426386 transparent}
+#conversation:not(:empty){margin-top:12px}
+#conversation>div{padding:12px 15px;border-radius:12px;margin-bottom:8px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+.question{background:#1c4873;width:fit-content;max-width:90%;margin-left:auto}
+.reply{background:#0c192a;border:1px solid #294562;font-size:14px}
+.reply::first-line{font-weight:600;color:#91d9ff}.reply .tools{margin-top:10px}
+#assistant button:hover{border-color:#7dd3fc}
+#riskCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin:12px 0}
+#riskCards>div{background:#0c1727;padding:14px;border-radius:10px;border:1px solid #263d55}
+#riskCards strong{display:block;font-size:24px}#riskCards small{display:block;margin:6px 0}#riskCards button{padding:4px 8px;font-size:13px}
+</style><main id="directory" hidden>
+<header><b><em>◈</em> IdentityOps / Microsoft Entra ID</b><button id="exitDir">Bloquear e voltar ao laboratório</button></header>
+<h1>Consulta ao diretório</h1><p>Dados reais pseudonimizados · Somente leitura · Sessão de 15 minutos · IA local opcional com contagens agregadas</p>
+<section><form id="unlock" autocomplete="off">
+<label for="pin">Código exibido na janela do iniciador local</label>
+<input id="pin" type="password" inputmode="numeric" autocomplete="off" required pattern="[0-9]{8}" maxlength="8">
+<button class="primary">Consultar Microsoft Graph</button></form>
+<p id="dirStatus" role="status"></p>
+<div id="results" hidden>
+<div id="riskPanel" hidden>
+<div class="row"><h2>Indicadores de revisão</h2><div class="tools"><button id="riskAI" class="primary">Priorizar com Qwen</button><button id="report">Baixar relatório</button></div></div>
+<small id="riskMeta"></small><div id="riskCards"></div><div id="riskNote" class="note" role="status"></div>
+</div>
+<div class="tools" id="dirTools"><button>Usuários</button><button>Grupos de segurança</button><button>Contas desabilitadas com vínculos</button><button>O que mudou?</button></div>
+<form id="dirQuery"><input aria-label="Consulta ao diretório" id="lookup" autocomplete="off" maxlength="150" placeholder="Ex.: Quais contas estão sem grupo?"><div class="tools"><button class="primary">Consultar coleta</button><button type="button" id="refreshDir">Atualizar coleta</button></div></form>
+<div id="directoryOutput" aria-live="polite" style="overflow-wrap:anywhere"></div>
+<small>Somente grupos de segurança e membros diretos visíveis ao aplicativo. Não representa acesso efetivo. Só as duas últimas leituras desta sessão são comparadas.</small>
+</div></section></main>__IGA_HTML__<main id="demo">
+<header><b><em>◈</em> IdentityOps <span> / Laboratório IAM</span></b><small>DEMONSTRAÇÃO &nbsp; · &nbsp; Dados fictícios &nbsp; · &nbsp; Sem conexão com o Entra ID</small><button id="enterIGA" hidden>Governança de identidades</button><button id="enterDir" hidden>Consultar Entra ID real ↗</button></header>
+<h1>Revisão de acessos</h1><p>Confira a sugestão do modelo e os controles de acesso antes de registrar seu parecer.</p>
+<div class="row"><label id="cycleLabel" hidden>Rodada <select id="cycle"></select></label><small role="status" id="storage">Modo offline · histórico temporário</small></div>
+<div class="stats" id="stats"></div>
+<section id="assistant">
+<div class="row"><h2><em>✧</em> Assistente de acessos</h2><button id="clearChat">Limpar conversa</button></div>
+<small>Consulta local · Somente leitura · Políticas fictícias · A conversa não é salva</small>
+<div class="tools" id="suggestions"><button>Quem tem acessos incompatíveis?</button><button>Há desligados com acesso ativo?</button><button>Quem precisa de recertificação?</button><button>Resumo da rodada</button></div>
+<div id="conversation" role="log" aria-live="polite"></div>
+<form id="chatForm"><input id="question" aria-label="Pergunta sobre acessos" placeholder="Pergunte sobre um caso ou uma política…" maxlength="300" autocomplete="off" required><button>Perguntar</button></form>
+</section>
+<div class="grid"><section><h2>Fila de solicitações</h2><div id="queue"></div>
+<details><summary>Como funciona a triagem?</summary><p>Um classificador Naive Bayes treinado em Python com 18 exemplos fictícios compara as palavras do pedido. Com menos de duas palavras reconhecidas ou margem inferior a 0,7 entre os dois melhores escores logarítmicos, pede triagem manual.</p>
+<p>As regras verificam dados estruturados do cenário. Editar o texto só altera a classificação. Nenhuma permissão é modificada.</p></details></section>
+<section><div class="row"><h2 id="person" tabindex="-1"></h2><small id="ref"></small></div><p id="context"></p>
+<label for="request">Texto do chamado</label><textarea id="request" maxlength="420" rows="2"></textarea>
+<div class="note" id="prediction" aria-live="polite"></div><div id="policy"></div>
+<section style="margin-bottom:14px;border-color:#316993">
+<div class="row"><strong id="source"></strong><small>Política fictícia</small></div>
+<p id="excerpt"></p>
+<div class="row"><em>Qwen 2.5 · Assistente de revisão</em><button id="ask" type="button">Analisar cenário</button></div>
+<small id="mode"></small>
+<div id="insight" role="status" style="margin-top:8px"></div>
+<details><summary>Quais dados foram usados?</summary><p id="facts"></p>
+A busca lexical local seleciona uma das cinco políticas. O modelo escolhe uma descrição de risco entre opções predefinidas. A validação rejeita divergências. A justificativa e o texto livre não são enviados ao modelo.</details>
+</section>
+<form id="decision"><label for="reason">Justificativa do analista</label><input id="reason" placeholder="Descreva o motivo do parecer" required minlength="5" maxlength="240">
+<nav><select id="action" aria-label="Parecer"></select><button class="primary">Registrar parecer</button></nav></form>
+<p id="message" role="status"></p></section></div>
+<section><div class="row"><h2>Histórico de pareceres</h2><nav style="margin:0"><button id="download">Exportar JSON</button><button id="reset">Reiniciar</button></nav></div>
+<small>Use somente dados fictícios. O parecer não altera o diretório.</small>
+<div id="history"></div></section></main>
+<script>
+const model=__MODEL__;
+const vocabulary=new Set(Object.values(model).flatMap(Object.keys));
+function classify(text){
+ const words=(text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]{4,}/g)||[]).filter(w=>vocabulary.has(w));
+ const scores=Object.entries(model).map(([label,counts])=>{
+   const total=Object.values(counts).reduce((a,b)=>a+b,0)+vocabulary.size;
+   return [label,words.reduce((sum,w)=>sum+Math.log(((counts[w]||0)+1)/total),0)];
+ }).sort((a,b)=>b[1]-a[1]);
+ return {category:new Set(words).size<2||scores[0][1]-scores[1][1]<0.7?'Triagem manual':scores[0][0],terms:[...new Set(words)]};
+}
+const cases=[
+ {name:'Lia Alves',team:'Financeiro',current:'Criar pagamentos',target:'Aprovar pagamentos',text:'Solicito incluir a nova analista no grupo de aprovação de pagamentos.'},
+ {name:'Rui Lima',team:'Recepção',current:'Agenda clínica',target:'Agenda clínica',text:'Revogar acesso ao sistema de agenda após desligamento.',inactive:true},
+ {name:'Ana Reis',team:'Atendimento',current:'Relatórios',target:'Relatórios',text:'Revisar permissões após mudança de setor.',days:102},
+ {name:'Caio Melo',team:'Recepção',current:'Nenhum',target:'Agenda clínica',text:'Liberar acesso inicial para novo colaborador da recepção.'},
+ {name:'Bia Nunes',team:'Cadastro',current:'Cadastro',target:'Não informado',text:'Preciso de ajuda com meu sistema.'}
+].map((c,i)=>({...c,id:'REQ-0'+(104+i)}));
+function check(c){
+ if(c.inactive&&c.current!=='Nenhum')return ['Crítico','Desligamento','Vínculo encerrado com acesso ativo. Encaminhar para revogação imediata.'];
+ if(c.current==='Criar pagamentos'&&c.target==='Aprovar pagamentos')return ['Alto','Segregação de funções','Quem cria pagamentos não pode aprová-los. Encaminhar o conflito ao responsável.'];
+ if(c.days>=90)return ['Revisar','Recertificação','Sem uso há '+c.days+' dias. A política fictícia prevê revisão após 90 dias. Confirmar a necessidade com o gestor.'];
+ if(c.target==='Não informado')return ['Pendente','Dados incompletos','Solicitar sistema, perfil e justificativa antes da análise.'];
+ return ['Rotina','Aprovação necessária','Nenhum conflito nas regras testadas. Validar a necessidade com o gestor.'];
+}
+const $=id=>document.getElementById(id);
+
+const online=false;
+let cycle=1, latest=1, syncing=false;
+function archived(){return cycle!==latest}
+async function sync(op,payload={}){
+ if(syncing)return;
+ syncing=true;
+ document.querySelector('main').inert=true;
+ $('storage').textContent='Sincronizando…';
+ try{
+  const response=await fetch('/'+op,{method:'POST',headers:{'X-Lab':'review','Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(9000)});
+  if(!response.ok)throw Error(response.status===409?'Outra aba alterou a rodada. Atualize a página.':'Falha ao sincronizar. Atualize a página e confira o histórico.');
+  const state=await response.json();
+  cycle=state.cycle;latest=state.latest;log=state.reviews;
+  if(op!=='save'){index=0;responses={};clearChat()}else{clearChat();say('Parecer registrado. Consulte o resumo atualizado da rodada.')}
+  for(const row of log)responses[cases.findIndex(c=>c.id===row.id)]=row.assistant;
+  $('cycleLabel').hidden=false;
+  $('cycle').replaceChildren(...Array.from({length:latest},(_,i)=>new Option('#'+(latest-i)+(i?' · Arquivada':' · Atual'),String(latest-i))));
+  $('cycle').value=String(cycle);
+  $('storage').textContent=archived()?'Arquivo local · somente leitura':'SQLite local · pareceres salvos neste computador';
+  render();
+ }catch(error){
+  $('cycle').value=String(cycle);
+  $('storage').textContent=error.name==='Error'?error.message:'Não foi possível confirmar a gravação. Confira o histórico antes de tentar novamente.';
+ }finally{document.querySelector('main').inert=false;syncing=false}
+}
+$('cycle').onchange=()=>sync('state',{cycle:Number($('cycle').value)});
+const examples=__EXAMPLES__;
+let index=0,log=[],responses={},pendingInference=false;
+function showSource(){
+ const x=examples[index],res=responses[index];
+ $('source').textContent=x.source+' · '+x.title;
+ $('excerpt').textContent=x.policy;
+ $('facts').textContent=x.fact;
+ const locked=archived()||log.some(r=>r.id===cases[index].id);
+ $('cycle').disabled=pendingInference;
+ $('reset').disabled=pendingInference||archived()||(online&&!log.length);
+ $('reset').textContent=online?'Nova rodada':'Reiniciar';
+ $('ask').disabled=pendingInference||locked;
+ $('decision').querySelector('button').disabled=pendingInference;
+ 
+ $('ask').textContent=pendingInference?'Processando…':online?'Analisar com IA local':'Ver exemplo gerado';
+ $('mode').textContent=online?'Inferência local • dados fixos do cenário':'Modo offline • resultado pré-calculado para o cenário original';
+ $('insight').textContent=res||'';
+}
+$('ask').onclick=()=>infer(index);
+async function infer(id){
+ if(!online){responses[id]=examples[id].answer;showSource();return responses[id]}
+ pendingInference=true;showSource();
+ try{
+  const response=await fetch('/explain/'+id,{method:'POST',headers:{'X-Lab':'review'},signal:AbortSignal.timeout(70000)});
+  if(!response.ok)throw Error();
+  const result=await response.json();
+  if(result.source!==examples[id].source)throw Error();
+  responses[id]=result.answer;
+ }catch{responses[id]='Modelo indisponível. Consulte a política e revise manualmente.'}
+ finally{pendingInference=false;showSource()}
+ return responses[id]
+};
+
+function predict(){
+ const result=classify($('request').value);
+ $('prediction').textContent='Sugestão do modelo • '+result.category+'  |  Termos reconhecidos: '+(result.terms.join(', ')||'nenhum');
+}
+function render(){
+ showSource();
+ const done=new Set(log.map(l=>l.id));
+ const pending=cases.filter(c=>!done.has(c.id));
+ const risk=pending.filter(c=>['Alto','Crítico'].includes(check(c)[0])).length;
+ $('stats').innerHTML=[['Solicitações',cases.length],['Pendentes',pending.length],['Risco alto ou crítico',risk],['Revisadas',log.length*100/cases.length+'%']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
+ $('queue').replaceChildren();
+ cases.forEach((c,i)=>{
+ const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(i===index));
+ b.innerHTML=c.name+' · '+c.team+'<small>'+c.id+' &nbsp; '+(done.has(c.id)?'✓ Revisado':check(c)[0])+'</small>';
+ b.onclick=()=>{index=i;contextIds=[i];render()};$('queue').append(b);
+ });
+ const c=cases[index], [riskLabel,title,detail]=check(c),record=log.find(r=>r.id===c.id);
+ $('person').textContent=c.name+' · '+c.team;$('ref').textContent=c.id;
+ $('context').textContent='Perfil atual: '+c.current+'  /  Em análise: '+c.target;
+ $('request').value=record?.request??c.text;$('request').readOnly=!!record||archived();predict();
+ $('policy').className='note'+(riskLabel==='Rotina'?'':' warn');
+ $('policy').innerHTML='<strong>'+title+' · '+riskLabel+'</strong><br>'+detail;
+ $('decision').hidden=!!record||archived();$('reason').value='';
+ $('action').replaceChildren(...['Encaminhar para revisão','Solicitar informações','Recomendar revogação','Recomendar recusa',...(riskLabel==='Rotina'?['Solicitar aprovação']:[])].map(x=>new Option(x,x)));
+ $('message').textContent=record?record.action+' — '+record.reason:archived()?'Sem parecer nesta rodada.':'Nenhuma ação será executada no diretório.';
+ $('download').disabled=!log.length;$('history').replaceChildren();
+ for(const r of log.slice().reverse()){
+ const d=document.createElement('details'),head=document.createElement('summary');
+ head.textContent=[r.id,r.name,r.action,new Date(r.time).toLocaleString('pt-BR')].join(' · ');
+ d.append(head);
+ for(const [label,value] of [['Chamado',r.request],['Triagem',r.category],['Política',r.source+' — '+r.policyText],['Assistente',r.assistant||'Sem consulta registrada'],['Justificativa',r.reason],['Responsável',r.reviewer]]){
+  const line=document.createElement('p');line.textContent=label+': '+value;d.append(line);
+ }
+ $('history').append(d);
+ }
+}
+$('request').oninput=predict;
+$('decision').onsubmit=e=>{
+ e.preventDefault();const c=cases[index],request=$('request').value.trim(),reason=$('reason').value.trim();
+ if(!request||reason.length<5){$('message').textContent='Preencha o chamado e justifique o parecer com pelo menos 5 caracteres.';return}
+ if(log.some(r=>r.id===c.id))return;
+ const review={...c,request,policyText:examples[index].policy,source:examples[index].source,assistant:responses[index]||null,mode:online?"local":"offline",...classify(request),policy:check(c),time:new Date().toISOString(),action:$('action').value,reason,model:'NB-demo-1',reviewer:'Analista de demonstração'};
+ if(online)return sync('save',{cycle,review});
+ log.push(review);clearChat();
+ render();
+};
+$('reset').onclick=()=>{if(online){
+ if(confirm('Arquivar esta rodada e iniciar outra com os cinco cenários?'))sync('new',{cycle,count:log.length});
+ return;
+ }if(log.length&&!confirm('Descartar os pareceres desta sessão?'))return;log=[];responses={};index=0;clearChat();render()};
+$('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='pareceres-rodada-'+cycle+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+__ASSISTANT__
+__DIRECTORY__
+__IGA_JS__
+if(online)sync('state');else render()
+</script></html>

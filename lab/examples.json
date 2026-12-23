@@ -1,0 +1,37 @@
+[
+  {
+    "source": "IAM-01",
+    "title": "Segregação de funções",
+    "policy": "É proibido acumular as funções de criar pagamentos e aprovar pagamentos. Encaminhe o conflito ao responsável financeiro antes de qualquer alteração.",
+    "fact": "Usuária já pode criar pagamentos e solicita permissão para aprovar pagamentos.",
+    "answer": "Encaminhar para análise humana."
+  },
+  {
+    "source": "IAM-02",
+    "title": "Fim de vínculo",
+    "policy": "Em caso de desligamento com acesso ativo, encaminhe a revogação imediata à equipe de IAM e solicite evidência da remoção.",
+    "fact": "Desligamento confirmado. Acesso à agenda clínica ainda ativo.",
+    "answer": "Uma pessoa desligada ainda pode consultar a agenda clínica."
+  },
+  {
+    "source": "IAM-03",
+    "title": "Recertificação",
+    "policy": "Após 90 dias sem uso, solicite ao gestor a revisão da necessidade do acesso. Inatividade isolada não autoriza revogação automática.",
+    "fact": "Perfil de relatórios há 102 dias sem uso após troca de setor. Revisão pendente.",
+    "answer": "O perfil sem uso pode manter permissões desnecessárias após a mudança de setor."
+  },
+  {
+    "source": "IAM-04",
+    "title": "Admissão",
+    "policy": "Na admissão, confirme a função, a necessidade do perfil e a aprovação formal do gestor. Conceda apenas o mínimo necessário após validação.",
+    "fact": "Admissão na recepção. Novo colaborador solicita perfil de agenda clínica sem aprovação formal registrada.",
+    "answer": "Conceder o perfil sem validação pode dar ao novo colaborador mais acesso do que sua função exige."
+  },
+  {
+    "source": "IAM-05",
+    "title": "Triagem",
+    "policy": "Para solicitação incompleta, peça sistema, perfil e justificativa. Mantenha o chamado pendente até receber os dados necessários.",
+    "fact": "Solicitação incompleta. Faltam sistema, perfil e justificativa.",
+    "answer": "Sem identificar o sistema e o perfil, a equipe pode conceder uma permissão incorreta."
+  }
+]

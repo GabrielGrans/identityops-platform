@@ -1,0 +1,47 @@
+<main id="iga" hidden>
+<style>
+#iga{overflow-wrap:anywhere}#iga header{margin-bottom:18px}#iga select{max-width:100%}
+#iga .tools input{flex:1;min-width:160px;margin:0}
+#igList button{width:100%;text-align:left;margin:4px 0}
+#igList small{display:block;margin-top:4px}
+#iga progress{width:100%;accent-color:#66d4fb;height:9px}
+#iga .tag{font-size:12px;color:#7cd9ff;letter-spacing:1px;font-weight:600;text-transform:uppercase}
+#igEvents article{padding:12px 0;border-top:1px solid #344863}
+#igEvents p{margin-bottom:0}
+#iga [hidden]{display:none}
+#igMatrix div{padding:9px 0;border-bottom:1px solid #304763}
+#igNotice{color:#ffcc8f}
+</style>
+<header><b><em>◈</em> IdentityOps / Governança</b><button id="igBack">Voltar ao laboratório</button></header>
+<div class="tag">IGA · Simulação de papéis</div>
+<h1>Recertificação de acessos</h1>
+<p>Identidades fictícias · Parecer do analista e decisão do gestor · Nenhuma escrita no Entra ID</p>
+<section>
+<form id="igNew" class="tools"><input id="igName" aria-label="Nome da nova campanha" required minlength="3" maxlength="70" placeholder="Ex.: Revisão trimestral de acessos"><button class="primary">Criar campanha</button></form>
+<p id="igNotice" role="status"></p>
+<div class="row"><select id="igSelect" aria-label="Campanha selecionada" hidden></select><button id="igUpdate">Atualizar</button></div>
+</section>
+<div id="igBody" hidden>
+<div id="igStats" class="stats"></div>
+<div class="row"><strong id="igStage"></strong><small id="igDate"></small></div>
+<progress id="igProgress" aria-label="Revisão do gestor"></progress>
+<div class="grid">
+<section><h2>Acessos em revisão</h2><div id="igList"></div>
+<details open><summary>Matriz de segregação de funções</summary><div id="igMatrix"></div>
+<small>Cada par é incompatível. O controle impede manter o acesso em revisão.</small></details>
+</section>
+<section><div class="row"><h2 id="igPerson"></h2><span class="tag" id="igRole"></span></div>
+<div id="igEvidence"></div>
+<div id="igPrior"></div>
+<form id="igForm">
+<label for="igChoice">Proposta</label>
+<select id="igChoice" required></select>
+<textarea id="igReason" rows="3" aria-label="Justificativa" required minlength="5" maxlength="300" placeholder="Justifique a decisão com base nas evidências. Use apenas informações fictícias."></textarea>
+<button class="primary" id="igSubmit"></button></form>
+<p id="igInfo"></p>
+</section>
+</div>
+<section><div class="row"><h2>Histórico de decisões</h2><div class="tools"><button id="igExport">Exportar evidências · JSON</button><button id="igClose">Encerrar campanha</button></div></div>
+<p>Os papéis são simulados na mesma sessão. As decisões não modificam o diretório.</p>
+<div id="igEvents"></div></section>
+</div></main>

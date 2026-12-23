@@ -36,6 +36,8 @@ const navigation = [
   { label: "Permissions", icon: ShieldCheck, section: "DIRECTORY" },
   { label: "Microsoft Entra ID", icon: Building2, section: "DIRECTORY" },
   { label: "Alerts & Findings", icon: Bell, section: "GOVERNANCE" },
+  { label: "Access Recertification", icon: ShieldCheck, section: "GOVERNANCE" },
+  { label: "Access Review Lab", icon: ShieldCheck, section: "GOVERNANCE" },
   { label: "Audit Logs", icon: Activity, section: "GOVERNANCE" },
 ];
 
@@ -248,6 +250,9 @@ function App() {
             <OperationsDashboard key={language} token={token} navigate={navigate} metrics={status} />
           ) : activePage === "Analytics" ? (
             <AnalyticsPage key={language} token={token} metrics={status} />
+          ) : activePage === "Access Review Lab" || activePage === "Access Recertification" ? (
+            <iframe key={activePage} title={t(activePage)} src={activePage === "Access Recertification" ? "./IdentityOps-Lab.html#iga" : "./IdentityOps-Lab.html"} sandbox="allow-scripts allow-downloads allow-forms"
+              style={{width: "100%", height: "80vh", border: 0}} />
           ) : activePage === "Settings" ? (
             <SettingsPage />
           ) : (
