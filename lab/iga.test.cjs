@@ -16,7 +16,11 @@ const p=await browser.newPage();
 p.setDefaultTimeout(4500);
 p.on('pageerror',e=>console.error(e.message));
 await start(p);
-await p.click('#enterIGA');
+await Promise.all([
+ p.waitForResponse(r=>r.url().endsWith('/iga/state')&&r.ok()),
+ p.click('#enterIGA')
+]);
+await p.waitForSelector('#iga:not([inert])');
 await p.fill('#igName','Campanha piloto');
 await p.click('#igNew button');
 await p.waitForSelector('#policyTitle');
@@ -60,7 +64,11 @@ assert.equal(report.events.length,10);
 server.kill();
 await p.setViewportSize({width:390,height:840});
 await start(p);
-await p.click('#enterIGA');
+await Promise.all([
+ p.waitForResponse(r=>r.url().endsWith('/iga/state')&&r.ok()),
+ p.click('#enterIGA')
+]);
+await p.waitForSelector('#iga:not([inert])');
 await p.waitForSelector('#igEvents article');
 assert.equal(await p.locator('#igEvents article').count(),10);
 console.log('Mobile width',await p.evaluate(()=>document.documentElement.scrollWidth),'IGA OK');
